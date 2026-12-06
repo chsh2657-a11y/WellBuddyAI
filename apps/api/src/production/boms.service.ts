@@ -18,7 +18,7 @@ import { DbService } from '../db/db.service.js';
 type ItemRow = typeof items.$inferSelect;
 
 /** 화면에 보여줄 품목 요약 */
-const itemBrief = (i: ItemRow) => ({
+export const itemBrief = (i: ItemRow) => ({
   id: i.id,
   code: i.code,
   name: i.name,

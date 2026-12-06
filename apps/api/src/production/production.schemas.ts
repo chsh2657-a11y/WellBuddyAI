@@ -1,4 +1,4 @@
-import { ITEM_KINDS, QuantitySchema } from '@wellbuddy/shared';
+import { ITEM_KINDS, PRODUCTION_PLAN_STATUSES, QuantitySchema } from '@wellbuddy/shared';
 import { z } from 'zod';
 
 /** 화면에 보여줄 품목 요약 */
@@ -91,6 +91,66 @@ export const WhereUsedSchema = z.object({
       component: ProductionItemSchema,
       qty: z.number(),
       baseQty: z.number(),
+    }),
+  ),
+});
+
+// ── 생산계획(MPS)·MRP ────────────────────────────────────
+
+const IsoDateQuery = z.iso.date({ error: '날짜 형식은 YYYY-MM-DD 입니다.' }).optional();
+
+export const PlanListQuerySchema = z.object({
+  from: IsoDateQuery,
+  to: IsoDateQuery,
+  status: z.enum(PRODUCTION_PLAN_STATUSES).optional(),
+});
+
+export const ProductionPlanSchema = z.object({
+  id: z.uuid(),
+  item: ProductionItemSchema,
+  planDate: z.string(),
+  qty: z.number(),
+  status: z.enum(PRODUCTION_PLAN_STATUSES),
+  statusLabel: z.string(),
+  memo: z.string().nullable(),
+  /** 가져온 주문서 */
+  source: z
+    .object({ docId: z.uuid(), docNo: z.string(), partnerName: z.string().nullable() })
+    .nullable(),
+});
+
+export const PlanImportResultSchema = z.object({
+  /** 새로 만든 계획 수 */
+  created: z.number().int(),
+});
+
+export const MrpQuerySchema = z.object({ from: IsoDateQuery, to: IsoDateQuery });
+
+export const MrpResultSchema = z.object({
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  /** 들어간 생산계획 수 */
+  plans: z.number().int(),
+  rows: z.array(
+    z.object({
+      item: ProductionItemSchema,
+      /** make: 생산 제안, buy: 구매 제안 */
+      kind: z.enum(['make', 'buy']),
+      /** 하위 단계 코드(최상위 0) */
+      level: z.number().int(),
+      /** 총소요 */
+      gross: z.number(),
+      onHand: z.number(),
+      /** 입고 예정(발주 미입고) */
+      incoming: z.number(),
+      /** 할당(작업지시가 아직 쓰지 않은 자재) */
+      allocated: z.number(),
+      safety: z.number(),
+      /** 제안 수량(순소요) */
+      net: z.number(),
+      needBy: z.string(),
+      /** 구매 제안의 최근 매입처 */
+      supplier: z.object({ id: z.uuid(), name: z.string() }).nullable(),
     }),
   ),
 });

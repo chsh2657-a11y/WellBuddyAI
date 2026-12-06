@@ -22,16 +22,7 @@ import { formatDateTime } from '@/lib/format';
 import { matchesKorean } from '@/lib/hangul';
 import { can, useSession } from '@/lib/session';
 import { formatQty } from '../../sales/_lib/trade';
-import { BOMS_KEY, type ProductionItem } from '../_lib/production';
-
-interface BomRow {
-  item: ProductionItem;
-  baseQty: number;
-  lineCount: number;
-  isComponent: boolean;
-  memo: string | null;
-  updatedAt: string;
-}
+import { BOMS_KEY, type BomListRow } from '../_lib/production';
 
 /** BOM 목록(P4-01): 품목별 부품 수, 반제품(다른 BOM 의 부품) 표시 */
 export function BomsView() {
@@ -41,7 +32,7 @@ export function BomsView() {
   const [q, setQ] = useState('');
   const list = useQuery({
     queryKey: BOMS_KEY,
-    queryFn: () => apiFetch<BomRow[]>('/production/boms'),
+    queryFn: () => apiFetch<BomListRow[]>('/production/boms'),
   });
   const items = useQuery({
     queryKey: ['items', 'active'],

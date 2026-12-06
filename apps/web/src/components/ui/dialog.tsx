@@ -12,6 +12,7 @@ export const DialogClose = DialogPrimitive.Close;
 export function DialogContent({
   className,
   children,
+  onInteractOutside,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content>) {
   return (
@@ -22,6 +23,12 @@ export function DialogContent({
           'fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-surface p-6 shadow-lg',
           className,
         )}
+        onInteractOutside={(e) => {
+          // 콤보박스 목록은 body 에 띄우므로 대화상자 밖으로 보이지만, 고르는 동안 대화상자를 닫지 않는다
+          const target = e.target as Element | null;
+          if (target?.closest?.('[role="listbox"]')) e.preventDefault();
+          onInteractOutside?.(e);
+        }}
         {...props}
       >
         {children}

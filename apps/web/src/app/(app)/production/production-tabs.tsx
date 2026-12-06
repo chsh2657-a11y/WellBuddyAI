@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
-export const PRODUCTION_TABS = [{ href: '/production/boms', label: 'BOM' }];
+export const PRODUCTION_TABS = [
+  { href: '/production/plans', label: '생산계획' },
+  { href: '/production/mrp', label: '자재소요(MRP)' },
+  { href: '/production/boms', label: 'BOM' },
+];
 
 export function ProductionTabs() {
   const pathname = usePathname();

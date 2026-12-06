@@ -2532,6 +2532,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/production/plans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PlansController_list'];
+    put?: never;
+    post: operations['PlansController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/plans/from-orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['PlansController_fromOrders'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/plans/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['PlansController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['PlansController_update'];
+    trace?: never;
+  };
+  '/api/production/mrp': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PlansController_run'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14441,6 +14505,304 @@ export interface operations {
               };
               qty: number;
               baseQty: number;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlansController_list: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        status?: 'open' | 'closed';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 생산계획(납기 순) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            planDate: string;
+            qty: number;
+            /** @enum {string} */
+            status: 'open' | 'closed';
+            statusLabel: string;
+            memo: string | null;
+            source: {
+              /** Format: uuid */
+              docId: string;
+              docNo: string;
+              partnerName: string | null;
+            } | null;
+          }[];
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlansController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          itemId: string;
+          /** Format: date */
+          planDate: string;
+          qty: number;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 생산계획 추가(BOM 있는 품목만) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            planDate: string;
+            qty: number;
+            /** @enum {string} */
+            status: 'open' | 'closed';
+            statusLabel: string;
+            memo: string | null;
+            source: {
+              /** Format: uuid */
+              docId: string;
+              docNo: string;
+              partnerName: string | null;
+            } | null;
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlansController_fromOrders: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 진행 중인 주문서의 남은 수량을 생산계획으로 가져오기(이미 가져온 줄 제외) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            created: number;
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlansController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlansController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: date */
+          planDate?: string;
+          qty?: number;
+          memo?: string | null;
+          /** @enum {string} */
+          status?: 'open' | 'closed';
+        };
+      };
+    };
+    responses: {
+      /** @description 생산계획 수정(납기·수량·메모·완료) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            planDate: string;
+            qty: number;
+            /** @enum {string} */
+            status: 'open' | 'closed';
+            statusLabel: string;
+            memo: string | null;
+            source: {
+              /** Format: uuid */
+              docId: string;
+              docNo: string;
+              partnerName: string | null;
+            } | null;
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlansController_run: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 자재소요계획: 진행 중인 생산계획의 순소요, 생산 제안·구매 제안(최근 매입처) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            from: string | null;
+            to: string | null;
+            plans: number;
+            rows: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              /** @enum {string} */
+              kind: 'make' | 'buy';
+              level: number;
+              gross: number;
+              onHand: number;
+              incoming: number;
+              allocated: number;
+              safety: number;
+              net: number;
+              needBy: string;
+              supplier: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
             }[];
           };
         };

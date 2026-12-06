@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
   index,
   integer,
   numeric,
@@ -13,7 +14,7 @@ import { createdAt, id, updatedAt } from './_columns.js';
 import { tenantIsolationPolicy } from './_rls.js';
 import { users } from './auth.js';
 import { companies } from './companies.js';
-import { items, quantity } from './sales.js';
+import { items, quantity, tradeDocLines } from './sales.js';
 
 const companyRef = () =>
   uuid()
@@ -68,6 +69,36 @@ export const bomLines = pgTable(
     index('bom_lines_component_idx').on(t.companyId, t.componentItemId),
     check('bom_lines_qty_ck', sql`qty > 0`),
     check('bom_lines_loss_rate_ck', sql`loss_rate >= 0 and loss_rate < 100`),
+    tenantIsolationPolicy(),
+  ],
+);
+
+/** 생산계획(MPS, P4-02): 품목·납기·수량. 주문서 줄에서 가져오면 그 줄을 기억한다 */
+export const productionPlans = pgTable(
+  'production_plans',
+  {
+    id: id(),
+    companyId: companyRef(),
+    itemId: uuid()
+      .notNull()
+      .references(() => items.id, { onDelete: 'restrict' }),
+    /** 납기(완성해야 하는 날) */
+    planDate: date().notNull(),
+    qty: quantity().notNull(),
+    /** open: 진행 중(MRP 에 들어간다), closed: 완료 */
+    status: text().$type<'open' | 'closed'>().notNull().default('open'),
+    /** 가져온 주문서 줄 */
+    sourceLineId: uuid().references(() => tradeDocLines.id, { onDelete: 'set null' }),
+    memo: text(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('production_plans_date_idx').on(t.companyId, t.planDate),
+    index('production_plans_source_idx').on(t.sourceLineId),
+    check('production_plans_qty_ck', sql`qty > 0`),
+    check('production_plans_status_ck', sql`status in ('open', 'closed')`),
     tenantIsolationPolicy(),
   ],
 );

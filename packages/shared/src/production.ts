@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IsoDateSchema } from './journal.js';
 import { QuantitySchema } from './sales.js';
 
 const emptyToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
@@ -44,3 +45,29 @@ export const BomInputSchema = z.object({
     }),
 });
 export type BomInput = z.infer<typeof BomInputSchema>;
+
+// ── 생산계획(MPS, P4-02) ─────────────────────────────────
+
+export const PRODUCTION_PLAN_STATUSES = ['open', 'closed'] as const;
+export type ProductionPlanStatus = (typeof PRODUCTION_PLAN_STATUSES)[number];
+export const PRODUCTION_PLAN_STATUS_LABELS: Record<ProductionPlanStatus, string> = {
+  open: '진행 중',
+  closed: '완료',
+};
+
+/** 기본값이 없는 생산계획 필드(수정은 보낸 필드만 바꾼다) */
+const ProductionPlanFields = z.object({
+  itemId: z.uuid({ error: '품목을 선택해 주세요.' }),
+  /** 납기 */
+  planDate: IsoDateSchema,
+  qty: QuantitySchema,
+  memo: optionalText(200),
+});
+
+export const ProductionPlanInputSchema = ProductionPlanFields;
+export type ProductionPlanInput = z.infer<typeof ProductionPlanInputSchema>;
+
+export const ProductionPlanUpdateSchema = ProductionPlanFields.omit({ itemId: true })
+  .extend({ status: z.enum(PRODUCTION_PLAN_STATUSES) })
+  .partial();
+export type ProductionPlanUpdateInput = z.infer<typeof ProductionPlanUpdateSchema>;

@@ -165,7 +165,8 @@ export function Combobox({
               id={listId}
               role="listbox"
               aria-label={`${ariaLabel} 목록`}
-              className="fixed z-50 max-h-72 overflow-y-auto rounded-md border bg-surface py-1 text-sm shadow-lg"
+              // 대화상자(모달)는 body 의 포인터 이벤트를 끈다: 목록은 다시 켜고 대화상자보다 위에 띄운다
+              className="pointer-events-auto fixed z-[60] max-h-72 overflow-y-auto rounded-md border bg-surface py-1 text-sm shadow-lg"
               style={{
                 top: rect.bottom + 4,
                 left: rect.left,

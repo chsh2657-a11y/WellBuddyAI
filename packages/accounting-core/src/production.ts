@@ -212,3 +212,128 @@ export function whereUsed(boms: ReadonlyMap<string, Bom>, itemId: string): Where
   }
   return result;
 }
+
+// ── MRP(자재소요계획, P4-03) ─────────────────────────────
+
+/**
+ * 하위 단계 코드: 품목이 어떤 BOM 에서든 나타나는 가장 깊은 단계(최상위 = 0).
+ * 순소요는 이 순서로 계산해야 상위 품목의 생산 제안이 모두 하위 총소요에 들어간다.
+ */
+export function lowLevelCodes(boms: ReadonlyMap<string, Bom>): Map<string, number> {
+  const llc = new Map<string, number>();
+  for (const bom of boms.values()) {
+    if (!llc.has(bom.itemId)) llc.set(bom.itemId, 0);
+    for (const l of bom.lines) if (!llc.has(l.componentId)) llc.set(l.componentId, 0);
+  }
+  for (let round = 0; round <= BOM_MAX_DEPTH; round++) {
+    let changed = false;
+    for (const bom of boms.values()) {
+      const parent = llc.get(bom.itemId)!;
+      for (const l of bom.lines) {
+        if (llc.get(l.componentId)! < parent + 1) {
+          llc.set(l.componentId, parent + 1);
+          changed = true;
+        }
+      }
+    }
+    if (!changed) return llc;
+  }
+  throw new BomError('BOM 에 순환 참조가 있거나 단계가 너무 깊습니다.');
+}
+
+export interface MrpDemand {
+  itemId: string;
+  qty: number;
+  /** 납기(YYYY-MM-DD) */
+  date: string;
+}
+
+export interface MrpSupply {
+  /** 현재고(모든 창고) */
+  onHand: number;
+  /** 입고 예정: 발주 미입고, 작업지시 미입고 */
+  incoming: number;
+  /** 이미 잡힌 수요: 작업지시가 아직 쓰지 않은 자재 */
+  allocated: number;
+  /** 적정재고 */
+  safety: number;
+}
+
+export interface MrpRow {
+  itemId: string;
+  /** make: BOM 이 있어 생산 제안, buy: 구매 제안 */
+  kind: 'make' | 'buy';
+  level: number;
+  /** 총소요: 생산계획 + 상위 품목 생산 제안에서 내려온 소요 */
+  gross: number;
+  onHand: number;
+  incoming: number;
+  allocated: number;
+  safety: number;
+  /** 제안 수량 = 순소요 = max(0, 총소요 + 적정재고 − (현재고 + 입고 예정 − 할당)) */
+  net: number;
+  /** 필요일: 이 소요를 낳은 생산계획 가운데 가장 이른 납기 */
+  needBy: string;
+}
+
+/**
+ * 단일 기간 MRP: 생산계획(MPS)을 하위 단계 코드 순서로 순소요 계산·전개한다.
+ * BOM 이 있는 품목은 순소요만큼 생산 제안을 내고 그 수량으로 1단계 아래를 다시 전개하며,
+ * BOM 이 없는 품목은 순소요가 구매 제안이 된다. 총소요가 없는 품목은 결과에 넣지 않는다.
+ */
+export function planRequirements(
+  boms: ReadonlyMap<string, Bom>,
+  demands: readonly MrpDemand[],
+  supply: ReadonlyMap<string, MrpSupply>,
+): MrpRow[] {
+  const llc = lowLevelCodes(boms);
+  const gross = new Map<string, number>();
+  const needBy = new Map<string, string>();
+  const order: string[] = [];
+  const addGross = (itemId: string, milli: number, date: string) => {
+    if (!gross.has(itemId)) order.push(itemId);
+    gross.set(itemId, (gross.get(itemId) ?? 0) + milli);
+    const d = needBy.get(itemId);
+    if (!d || date < d) needBy.set(itemId, date);
+  };
+  for (const d of demands) addGross(d.itemId, toMilli(d.qty), d.date);
+
+  const rows: MrpRow[] = [];
+  const done = new Set<string>();
+  const levelOf = (id: string) => llc.get(id) ?? 0;
+  for (;;) {
+    // 아직 처리하지 않은 품목 가운데 가장 얕은 단계(같으면 처음 나온 순서)
+    const next = order
+      .filter((id) => !done.has(id))
+      .sort((a, b) => levelOf(a) - levelOf(b) || order.indexOf(a) - order.indexOf(b))[0];
+    if (next === undefined) break;
+    done.add(next);
+    const s = supply.get(next) ?? { onHand: 0, incoming: 0, allocated: 0, safety: 0 };
+    const g = gross.get(next)!;
+    const available = toMilli(s.onHand) + toMilli(s.incoming) - toMilli(s.allocated);
+    const net = Math.max(0, g + toMilli(s.safety) - available);
+    const bom = boms.get(next);
+    rows.push({
+      itemId: next,
+      kind: bom ? 'make' : 'buy',
+      level: levelOf(next),
+      gross: fromMilli(g),
+      onHand: s.onHand,
+      incoming: s.incoming,
+      allocated: s.allocated,
+      safety: s.safety,
+      net: fromMilli(net),
+      needBy: needBy.get(next)!,
+    });
+    if (bom && net > 0) {
+      const base = toMilli(bom.baseQty);
+      for (const line of bom.lines) {
+        if (done.has(line.componentId)) {
+          throw new BomError('BOM 단계 순서가 맞지 않습니다(순환 참조).');
+        }
+        addGross(line.componentId, requiredMilli(net, line, base), needBy.get(next)!);
+      }
+    }
+  }
+  return rows;
+}

@@ -183,6 +183,13 @@
       "when": 1796529999284,
       "tag": "0025_production_bom",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796530799520,
+      "tag": "0026_production_plans",
+      "breakpoints": true
     }
   ]
 }

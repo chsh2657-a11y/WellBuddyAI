@@ -27,6 +27,11 @@ test('다단계 BOM: 반제품·로스율 전개, 순환 참조 거부, 역전�
     .getByRole('navigation', { name: '주 메뉴' })
     .getByRole('link', { name: '생산' })
     .click();
+  await expect(page).toHaveURL(/\/production\/plans/);
+  await page
+    .getByRole('navigation', { name: '생산 메뉴' })
+    .getByRole('link', { name: 'BOM', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/production\/boms/);
   await expect(page.getByText('BOM 이 없습니다.', { exact: false })).toBeVisible();
 

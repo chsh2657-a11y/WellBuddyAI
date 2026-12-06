@@ -12,3 +12,15 @@ export interface ProductionItem {
 }
 
 export const BOMS_KEY = ['production', 'boms'];
+export const PLANS_KEY = ['production', 'plans'];
+export const MRP_KEY = ['production', 'mrp'];
+
+/** BOM 목록 한 줄(API BomListRowSchema) */
+export interface BomListRow {
+  item: ProductionItem;
+  baseQty: number;
+  lineCount: number;
+  isComponent: boolean;
+  memo: string | null;
+  updatedAt: string;
+}
