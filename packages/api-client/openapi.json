@@ -33289,6 +33289,12 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
+                  "partnerId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
                   "memo": {
                     "nullable": true,
                     "type": "string",
@@ -33669,6 +33675,253 @@
           },
           "403": {
             "description": "권한 필요: production (write)"
+          }
+        },
+        "security": [
+          {
+            "wb_at": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/production/work-orders/outsourcing": {
+      "get": {
+        "operationId": "WorkOrdersController_outsourcing",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "completed",
+                "cancelled"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "외주 현황: 외주처별 외주 지시, 입고 누계, 외주가공비, 외주처에 남은 사급 자재",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "partner": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "workOrder": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "woNo": {
+                            "type": "string"
+                          },
+                          "qty": {
+                            "type": "number"
+                          },
+                          "startDate": {
+                            "type": "string"
+                          },
+                          "dueDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "completed",
+                              "cancelled"
+                            ]
+                          },
+                          "statusLabel": {
+                            "type": "string"
+                          },
+                          "memo": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "item": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "spec": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "unit": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "goods",
+                                  "product",
+                                  "material",
+                                  "service"
+                                ]
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "name",
+                              "spec",
+                              "unit",
+                              "kind",
+                              "isActive"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "receivedQty": {
+                            "type": "number"
+                          },
+                          "wip": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "woNo",
+                          "qty",
+                          "startDate",
+                          "dueDate",
+                          "status",
+                          "statusLabel",
+                          "memo",
+                          "item",
+                          "receivedQty",
+                          "wip"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "fees": {
+                        "type": "number"
+                      },
+                      "materials": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "item": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "code": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "spec": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "goods",
+                                    "product",
+                                    "material",
+                                    "service"
+                                  ]
+                                },
+                                "isActive": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "name",
+                                "spec",
+                                "unit",
+                                "kind",
+                                "isActive"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "issuedQty": {
+                              "type": "number"
+                            },
+                            "atPartnerQty": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "item",
+                            "issuedQty",
+                            "atPartnerQty"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "partner",
+                      "workOrder",
+                      "fees",
+                      "materials"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "권한 필요: production (read)"
           }
         },
         "security": [
@@ -35064,6 +35317,23 @@
                   "complete": {
                     "default": false,
                     "type": "boolean"
+                  },
+                  "unitPrice": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "evidenceType": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "tax_invoice",
+                      "invoice",
+                      "card",
+                      "cash_receipt",
+                      "none"
+                    ]
                   },
                   "memo": {
                     "nullable": true,

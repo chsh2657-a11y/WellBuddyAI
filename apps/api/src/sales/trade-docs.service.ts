@@ -101,6 +101,7 @@ const INVOICE_KINDS: readonly TradeDocKind[] = [
   'sales_return',
   'purchase',
   'purchase_return',
+  'production_receipt',
 ];
 
 export interface TradeDocListQuery {

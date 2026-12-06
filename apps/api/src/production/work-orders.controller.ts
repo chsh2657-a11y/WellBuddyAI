@@ -14,6 +14,8 @@ import { z } from 'zod';
 import { RequirePermission } from '../auth/decorators.js';
 import { UuidParam, ZodBody, ZodQuery, ZodResponse } from '../common/zod.js';
 import {
+  OutsourcingQuerySchema,
+  OutsourcingRowSchema,
   WorkOrderDocResultSchema,
   WorkOrderListQuerySchema,
   WorkOrderListRowSchema,
@@ -32,6 +34,15 @@ export class WorkOrdersController {
   @ZodResponse(z.array(WorkOrderListRowSchema), { description: '작업지시 목록(시작일 최근 순)' })
   list(@ZodQuery(WorkOrderListQuerySchema) query: z.infer<typeof WorkOrderListQuerySchema>) {
     return this.workOrders.list(query);
+  }
+
+  @RequirePermission('production', 'read')
+  @Get('outsourcing')
+  @ZodResponse(z.array(OutsourcingRowSchema), {
+    description: '외주 현황: 외주처별 외주 지시, 입고 누계, 외주가공비, 외주처에 남은 사급 자재',
+  })
+  outsourcing(@ZodQuery(OutsourcingQuerySchema) query: z.infer<typeof OutsourcingQuerySchema>) {
+    return this.workOrders.outsourcing(query);
   }
 
   @RequirePermission('production', 'write')

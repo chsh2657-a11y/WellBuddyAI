@@ -57,14 +57,20 @@ export function WorkOrderDialog({
   const [dueDate, setDueDate] = useState(prefill.dueDate ?? '');
   const [warehouseId, setWarehouseId] = useState('');
   const [materialWarehouseId, setMaterialWarehouseId] = useState('');
+  const [partnerId, setPartnerId] = useState('');
   const [memo, setMemo] = useState('');
   const boms = useQuery({
     queryKey: BOMS_KEY,
     queryFn: () => apiFetch<BomListRow[]>('/production/boms'),
   });
   const warehouses = useQuery({
-    queryKey: ['warehouses'],
+    queryKey: ['warehouses', 'active'],
     queryFn: () => apiFetch<Warehouse[]>('/warehouses'),
+  });
+  const partners = useQuery({
+    queryKey: ['partners', 'active'],
+    queryFn: () =>
+      apiFetch<{ id: string; name: string; kind: string; isActive: boolean }[]>('/partners'),
   });
   const options = (boms.data ?? []).map((b) => ({
     id: b.item.id,
@@ -85,6 +91,7 @@ export function WorkOrderDialog({
           warehouseId,
           materialWarehouseId,
           planId: prefill.planId,
+          partnerId,
           memo,
         },
       }),
@@ -177,6 +184,26 @@ export function WorkOrderDialog({
               )}
             </FormField>
           </div>
+          <FormField
+            id="wo-partner"
+            label="외주처"
+            hint="외주 가공이면 고릅니다. 자재는 외주처로 보내고(사급) 가공품을 받을 때 외주가공비를 입력합니다."
+          >
+            <Select
+              id="wo-partner"
+              value={partnerId}
+              onChange={(e) => setPartnerId(e.target.value)}
+            >
+              <option value="">사내 생산</option>
+              {partners.data
+                ?.filter((p) => p.isActive && p.kind !== 'customer')
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </Select>
+          </FormField>
           <FormField id="wo-memo" label="메모">
             <Input id="wo-memo" value={memo} onChange={(e) => setMemo(e.target.value)} />
           </FormField>

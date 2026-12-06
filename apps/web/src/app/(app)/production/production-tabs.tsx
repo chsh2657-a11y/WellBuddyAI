@@ -8,6 +8,7 @@ export const PRODUCTION_TABS = [
   { href: '/production/plans', label: '생산계획' },
   { href: '/production/mrp', label: '자재소요(MRP)' },
   { href: '/production/work-orders', label: '작업지시' },
+  { href: '/production/outsourcing', label: '외주' },
   { href: '/production/boms', label: 'BOM' },
 ];
 

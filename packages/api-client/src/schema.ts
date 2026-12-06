@@ -2612,6 +2612,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/production/work-orders/outsourcing': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['WorkOrdersController_outsourcing'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/production/work-orders/{id}': {
     parameters: {
       query?: never;
@@ -15059,6 +15075,8 @@ export interface operations {
           materialWarehouseId?: string | null;
           /** Format: uuid */
           planId?: string | null;
+          /** Format: uuid */
+          partnerId?: string | null;
           memo?: string | null;
         };
       };
@@ -15170,6 +15188,82 @@ export interface operations {
         };
       };
       /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkOrdersController_outsourcing: {
+    parameters: {
+      query?: {
+        status?: 'open' | 'completed' | 'cancelled';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 외주 현황: 외주처별 외주 지시, 입고 누계, 외주가공비, 외주처에 남은 사급 자재 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            partner: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            workOrder: {
+              /** Format: uuid */
+              id: string;
+              woNo: string;
+              qty: number;
+              startDate: string;
+              dueDate: string | null;
+              /** @enum {string} */
+              status: 'open' | 'completed' | 'cancelled';
+              statusLabel: string;
+              memo: string | null;
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              receivedQty: number;
+              wip: number;
+            };
+            fees: number;
+            materials: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              issuedQty: number;
+              atPartnerQty: number;
+            }[];
+          }[];
+        };
+      };
+      /** @description 권한 필요: production (read) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -15629,6 +15723,9 @@ export interface operations {
           backflush?: boolean;
           /** @default false */
           complete?: boolean;
+          unitPrice?: number | null;
+          /** @enum {string|null} */
+          evidenceType?: 'tax_invoice' | 'invoice' | 'card' | 'cash_receipt' | 'none' | null;
           memo?: string | null;
         };
       };

@@ -231,3 +231,38 @@ export const WorkOrderDocResultSchema = z.object({
   doc: z.object({ id: z.uuid(), kind: z.enum(TRADE_DOC_KINDS), docNo: z.string() }),
   workOrder: WorkOrderSchema,
 });
+
+// ── 외주 현황 ────────────────────────────────────────────
+
+export const OutsourcingQuerySchema = z.object({
+  status: z.enum(WORK_ORDER_STATUSES).optional(),
+});
+
+export const OutsourcingRowSchema = z.object({
+  partner: z.object({ id: z.uuid(), name: z.string() }),
+  workOrder: z.object({
+    id: z.uuid(),
+    woNo: z.string(),
+    qty: z.number(),
+    startDate: z.string(),
+    dueDate: z.string().nullable(),
+    status: z.enum(WORK_ORDER_STATUSES),
+    statusLabel: z.string(),
+    memo: z.string().nullable(),
+    item: ProductionItemSchema,
+    receivedQty: z.number(),
+    /** 외주처에 남은 사급 자재 금액(재공품) */
+    wip: z.number(),
+  }),
+  /** 외주가공비 누계(공급가액) */
+  fees: z.number(),
+  materials: z.array(
+    z.object({
+      item: ProductionItemSchema,
+      /** 외주처로 보낸 수량 */
+      issuedQty: z.number(),
+      /** 외주처에 남은 수량(보낸 양 − 입고분 소요량) */
+      atPartnerQty: z.number(),
+    }),
+  ),
+});

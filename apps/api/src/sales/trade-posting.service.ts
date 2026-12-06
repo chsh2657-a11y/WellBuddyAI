@@ -278,6 +278,42 @@ export class TradePostingService {
               : [flip(receivable), ...revenue.map(flip), ...vatLine.map(flip)],
         };
       }
+      case 'production_receipt': {
+        // 외주 가공(P4-06): (차) 외주가공비 + 부가세대급금 / (대) 외상매입금(외주처). 사내 생산은 원가 전표만
+        if (!doc.partnerId) return null;
+        const supply = sum((l) => l.supply);
+        const vat = sum((l) => l.vat);
+        if (supply + vat === 0) return null;
+        const debitSide: EntryLine[] = [
+          { accountId: account(OUTSOURCING_CODE), debit: supply, credit: 0, partnerId: null },
+        ];
+        if (vat > 0) {
+          debitSide.push({
+            accountId: account(SYSTEM_ACCOUNTS.vatPaid),
+            debit: vat,
+            credit: 0,
+            partnerId: null,
+          });
+        }
+        const made = lines.filter((l) => l.qty > 0);
+        return {
+          ...base,
+          description: `[외주가공] ${this.description(doc, ctx.partnerName)}`,
+          type: 'purchase',
+          vat: {
+            vatType: this.vatType(made),
+            evidenceType: this.evidence(doc, made),
+            supplyAmount: supply,
+            vatAmount: vat,
+            deductible: true,
+            partnerId: doc.partnerId,
+          },
+          lines: [
+            ...debitSide.filter((l) => l.debit > 0),
+            { accountId: payable, debit: 0, credit: supply + vat, partnerId: doc.partnerId },
+          ],
+        };
+      }
       default:
         return null;
     }

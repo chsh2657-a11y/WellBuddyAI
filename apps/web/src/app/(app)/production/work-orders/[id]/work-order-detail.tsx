@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -27,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { WonInput } from '@/components/won-input';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatWon } from '@/lib/format';
 import { can, useSession } from '@/lib/session';
@@ -371,6 +373,7 @@ function IssueDialog({
           <DialogTitle>자재출고</DialogTitle>
           <DialogDescription>
             {wo.materialWarehouse.name}에서 꺼낸 자재가 이 작업지시의 재공품이 됩니다.
+            {wo.partner ? ` 외주처(${wo.partner.name})로 보내는 사급 자재입니다.` : ''}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -467,11 +470,22 @@ function ReceiptDialog({
   const [lotNo, setLotNo] = useState('');
   const [backflush, setBackflush] = useState(true);
   const [complete, setComplete] = useState(true);
+  const [unitPrice, setUnitPrice] = useState(0);
+  const [evidenceType, setEvidenceType] = useState('tax_invoice');
+  const outsourced = !!wo.partner;
+  const fee = Math.floor(num(qty) * unitPrice);
   const save = useMutation({
     mutationFn: () =>
       apiFetch<WorkOrderDocResult>(`/production/work-orders/${wo.id}/receipts`, {
         method: 'POST',
-        json: { docDate, qty: num(qty), lotNo, backflush, complete },
+        json: {
+          docDate,
+          qty: num(qty),
+          lotNo,
+          backflush,
+          complete,
+          ...(outsourced ? { unitPrice, evidenceType } : {}),
+        },
       }),
     onSuccess: async (r) => {
       await onDone(r.workOrder);
@@ -523,6 +537,37 @@ function ReceiptDialog({
               <Input id="receipt-lot" value={lotNo} onChange={(e) => setLotNo(e.target.value)} />
             </FormField>
           </div>
+          {outsourced ? (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <FormField id="receipt-price" label="가공단가(원)">
+                <WonInput
+                  id="receipt-price"
+                  className="text-right"
+                  value={unitPrice}
+                  onValueChange={setUnitPrice}
+                />
+              </FormField>
+              <FormField id="receipt-evidence" label="증빙">
+                <Select
+                  id="receipt-evidence"
+                  value={evidenceType}
+                  onChange={(e) => setEvidenceType(e.target.value)}
+                >
+                  <option value="tax_invoice">세금계산서</option>
+                  <option value="invoice">계산서</option>
+                  <option value="card">카드</option>
+                  <option value="cash_receipt">현금영수증</option>
+                  <option value="none">없음</option>
+                </Select>
+              </FormField>
+              <div className="grid content-end gap-1 text-sm">
+                <span className="text-muted-foreground">외주가공비(공급가액)</span>
+                <span className="tabular-nums" aria-label="외주가공비">
+                  {formatWon(fee)}원
+                </span>
+              </div>
+            </div>
+          ) : null}
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

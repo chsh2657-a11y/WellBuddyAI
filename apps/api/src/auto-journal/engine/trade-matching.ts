@@ -42,6 +42,8 @@ export const MATCHABLE_DOC_KINDS: Record<
   sales_return: { direction: 'sales', sign: -1 },
   purchase: { direction: 'purchase', sign: 1 },
   purchase_return: { direction: 'purchase', sign: -1 },
+  // 외주 가공(P4-06): 외주처가 끊은 가공비 세금계산서
+  production_receipt: { direction: 'purchase', sign: 1 },
 };
 
 const digits = (s: string) => s.replace(/\D/g, '');

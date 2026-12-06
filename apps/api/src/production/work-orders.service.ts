@@ -22,7 +22,7 @@ import {
   type WorkOrderStatus,
   type WorkOrderUpdateInput,
 } from '@wellbuddy/shared';
-import { and, asc, desc, eq, gte, inArray, like, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, like, lte, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { AuditService } from '../audit/audit.service.js';
 import { AppException } from '../common/errors.js';
@@ -276,6 +276,85 @@ export class WorkOrdersService {
     };
   }
 
+  /**
+   * 외주 현황(P4-06): 외주처별 외주 지시, 생산입고 누계, 외주가공비 누계,
+   * 외주처에 남은 사급 자재(출고 − 입고분 소요량)와 그 금액(재공품)
+   */
+  async outsourcing(query: { status?: WorkOrderStatus } = {}) {
+    return this.db.tenant(async (tx) => {
+      const rows = await tx
+        .select({ wo: workOrders, item: items, partnerName: partners.name })
+        .from(workOrders)
+        .innerJoin(items, eq(items.id, workOrders.itemId))
+        .innerJoin(partners, eq(partners.id, workOrders.partnerId))
+        .where(
+          and(
+            isNotNull(workOrders.partnerId),
+            query.status ? eq(workOrders.status, query.status) : ne(workOrders.status, 'cancelled'),
+          ),
+        );
+      const ids = rows.map((r) => r.wo.id);
+      const progress = await progressIn(tx, ids);
+      const fees = new Map<string, number>();
+      if (ids.length > 0) {
+        const feeRows = await tx
+          .select({
+            id: tradeDocs.workOrderId,
+            supply: sql<string>`coalesce(sum(${tradeDocs.supplyTotal}), 0)`,
+          })
+          .from(tradeDocs)
+          .where(
+            and(
+              inArray(tradeDocs.workOrderId, ids),
+              eq(tradeDocs.kind, 'production_receipt'),
+              ne(tradeDocs.status, 'cancelled'),
+            ),
+          )
+          .groupBy(tradeDocs.workOrderId);
+        for (const f of feeRows) fees.set(f.id!, Number(f.supply));
+      }
+      const materials = ids.length
+        ? await tx
+            .select({ m: workOrderMaterials, item: items })
+            .from(workOrderMaterials)
+            .innerJoin(items, eq(items.id, workOrderMaterials.itemId))
+            .where(inArray(workOrderMaterials.workOrderId, ids))
+            .orderBy(asc(workOrderMaterials.lineNo))
+        : [];
+      return rows
+        .map((r) => {
+          const p = progress.get(r.wo.id)!;
+          return {
+            partner: { id: r.wo.partnerId!, name: r.partnerName },
+            workOrder: {
+              ...this.header(r.wo),
+              item: itemBrief(r.item),
+              receivedQty: p.received,
+              wip: p.wip,
+            },
+            fees: fees.get(r.wo.id) ?? 0,
+            materials: materials
+              .filter((x) => x.m.workOrderId === r.wo.id)
+              .map(({ m, item }) => {
+                const issued = p.consumed.get(m.itemId) ?? 0;
+                // 입고한 만큼 쓴 것으로 보고 남은 양이 외주처에 있다
+                const used = round3((m.requiredQty * p.received) / r.wo.qty);
+                return {
+                  item: itemBrief(item),
+                  issuedQty: issued,
+                  atPartnerQty: Math.max(0, round3(issued - used)),
+                };
+              }),
+          };
+        })
+        .sort(
+          (a, b) =>
+            a.partner.name.localeCompare(b.partner.name, 'ko') ||
+            a.workOrder.woNo.localeCompare(b.workOrder.woNo),
+        );
+    });
+  }
+
   // ── 작성·수정 ─────────────────────────────────────────
 
   private async nextNoIn(tx: Transaction, date: string) {
@@ -347,6 +426,19 @@ export class WorkOrdersService {
           throw new AppException('PLAN_ITEM_MISMATCH', '생산계획의 품목과 다릅니다.');
         }
       }
+      if (input.partnerId) {
+        const [p] = await tx
+          .select({ id: partners.id })
+          .from(partners)
+          .where(eq(partners.id, input.partnerId));
+        if (!p) {
+          throw new AppException(
+            'PARTNER_NOT_FOUND',
+            '외주처를 찾을 수 없습니다.',
+            HttpStatus.NOT_FOUND,
+          );
+        }
+      }
       const materials = await this.materialsIn(tx, input.itemId, input.qty);
       const warehouseId = await this.checkWarehouseIn(tx, input.warehouseId);
       const materialWarehouseId = await this.checkWarehouseIn(tx, input.materialWarehouseId);
@@ -362,6 +454,7 @@ export class WorkOrdersService {
           warehouseId,
           materialWarehouseId,
           planId: input.planId ?? null,
+          partnerId: input.partnerId ?? null,
           memo: input.memo ?? null,
           createdBy: userId,
         })
@@ -374,7 +467,13 @@ export class WorkOrdersService {
           action: 'work_order.create',
           entity: 'work_order',
           entityId: wo!.id,
-          after: { woNo: wo!.woNo, itemId: input.itemId, qty: input.qty, planId: wo!.planId },
+          after: {
+            woNo: wo!.woNo,
+            itemId: input.itemId,
+            qty: input.qty,
+            planId: wo!.planId,
+            partnerId: wo!.partnerId,
+          },
         },
         tx,
       );
@@ -662,10 +761,18 @@ export class WorkOrdersService {
           docDate: input.docDate,
           warehouseId,
           partnerId: wo.partnerId,
+          // 외주 가공: 가공단가 × 수량이 외주가공비(세금계산서)
+          evidenceType: wo.partnerId ? (input.evidenceType ?? null) : null,
           memo: input.memo ?? `${wo.woNo} 생산입고`,
           lines: [
             ...consumption,
-            { itemId: wo.itemId, qty: input.qty, warehouseId, lotNo: input.lotNo ?? null },
+            {
+              itemId: wo.itemId,
+              qty: input.qty,
+              warehouseId,
+              lotNo: input.lotNo ?? null,
+              unitPrice: wo.partnerId ? (input.unitPrice ?? null) : null,
+            },
           ],
         },
         { internal: true, workOrderId: id },

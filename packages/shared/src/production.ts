@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IsoDateSchema } from './journal.js';
+import { IsoDateSchema, WonSchema } from './journal.js';
 import { QuantitySchema } from './sales.js';
 
 const emptyToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
@@ -97,13 +97,19 @@ const WorkOrderFields = z.object({
   materialWarehouseId: optionalUuid,
   /** 이 지시를 낳은 생산계획 */
   planId: optionalUuid,
+  /** 외주처(P4-06): 있으면 외주 가공 지시(자재는 외주처로 사급, 생산입고에 외주가공비) */
+  partnerId: optionalUuid,
   memo: optionalText(500),
 });
 
 export const WorkOrderInputSchema = WorkOrderFields;
 export type WorkOrderInput = z.infer<typeof WorkOrderInputSchema>;
 
-export const WorkOrderUpdateSchema = WorkOrderFields.omit({ itemId: true, planId: true }).partial();
+export const WorkOrderUpdateSchema = WorkOrderFields.omit({
+  itemId: true,
+  planId: true,
+  partnerId: true,
+}).partial();
 export type WorkOrderUpdateInput = z.infer<typeof WorkOrderUpdateSchema>;
 
 /** 자재출고: 줄을 비우면 남은 소요량을 모두 꺼낸다 */
@@ -136,6 +142,13 @@ export const WorkOrderReceiptSchema = z.object({
   backflush: z.boolean().default(true),
   /** 이 입고로 작업지시를 완료한다(남은 재공품을 모두 이 입고에 넣는다) */
   complete: z.boolean().default(false),
+  /** 외주 지시: 개당 가공단가(비우면 거래처별 구매단가). 공급가액이 외주가공비가 된다 */
+  unitPrice: z.preprocess(emptyToNull, WonSchema.nullish()),
+  /** 외주 지시: 증빙(비우면 세금계산서) */
+  evidenceType: z.preprocess(
+    emptyToNull,
+    z.enum(['tax_invoice', 'invoice', 'card', 'cash_receipt', 'none']).nullish(),
+  ),
   memo: optionalText(500),
 });
 export type WorkOrderReceiptInput = z.infer<typeof WorkOrderReceiptSchema>;
