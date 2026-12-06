@@ -120,6 +120,54 @@ function LowStockCard() {
   );
 }
 
+interface DueActivity {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  kindLabel: string;
+  subject: string;
+  nextAction: string | null;
+  nextActionDate: string | null;
+}
+
+/** 오늘까지 할 영업 일정(P3-15): 영업 활동의 다음 할 일 중 완료하지 않은 것 */
+function SalesScheduleCard() {
+  const due = useQuery({
+    queryKey: ['sales', 'activities', 'due'],
+    queryFn: () => apiFetch<DueActivity[]>('/sales/activities/due'),
+    retry: false,
+  });
+  const list = due.data ?? [];
+  if (list.length === 0) return null;
+  return (
+    <Card className="mt-6">
+      <CardHeader className="flex-row flex-wrap items-center gap-3">
+        <CardTitle className="text-base">오늘까지 할 영업 일정</CardTitle>
+        <Badge variant="warning">{list.length}건</Badge>
+        <Button asChild size="sm" variant="outline" className="ml-auto">
+          <Link href="/sales/customers">거래처 보기</Link>
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <ul className="grid gap-1 text-sm">
+          {list.slice(0, 8).map((a) => (
+            <li key={a.id} className="flex items-center gap-3">
+              <span className="tabular-nums text-muted-foreground">{a.nextActionDate}</span>
+              <Link
+                href={`/sales/customers/${a.partnerId}`}
+                className="font-medium hover:underline"
+              >
+                {a.partnerName}
+              </Link>
+              <span>{a.nextAction ?? a.subject}</span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function DashboardView() {
   const { data: session } = useSession();
   const accounting = can(session, 'accounting', 'read');
@@ -228,7 +276,12 @@ export function DashboardView() {
         </>
       ) : null}
 
-      {can(session, 'sales', 'read') ? <LowStockCard /> : null}
+      {can(session, 'sales', 'read') ? (
+        <>
+          <SalesScheduleCard />
+          <LowStockCard />
+        </>
+      ) : null}
 
       <Card className="mt-6">
         <CardHeader>

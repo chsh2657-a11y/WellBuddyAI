@@ -176,6 +176,8 @@ export const companySettings = pgTable(
       .primaryKey()
       .references(() => companies.id, { onDelete: 'cascade' }),
     enabledModules: jsonb().$type<Record<string, boolean>>().notNull().default({}),
+    /** 인쇄양식 설정(P3-16): 로고·직인·입금계좌·안내문·열 표시 */
+    printSettings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolationPolicy()],

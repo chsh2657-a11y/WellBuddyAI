@@ -404,6 +404,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/settings/print': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SettingsController_printSettings'];
+    put: operations['SettingsController_updatePrintSettings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/integrations': {
     parameters: {
       query?: never;
@@ -2372,6 +2388,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/sales/customers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SalesCrmController_customers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sales/customers/{partnerId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SalesCrmController_customer'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sales/customers/{partnerId}/activities': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['SalesCrmController_createActivity'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sales/activities/due': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SalesCrmController_due'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sales/activities/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['SalesCrmController_removeActivity'];
+    options?: never;
+    head?: never;
+    patch: operations['SalesCrmController_updateActivity'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3603,6 +3699,166 @@ export interface operations {
         };
       };
       /** @description 권한 필요: settings.menus (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SettingsController_printSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 인쇄양식 설정: 로고·직인·입금계좌·안내문·열 표시 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * Format: uuid
+             * @default null
+             */
+            logoFileId: string | null;
+            /**
+             * Format: uuid
+             * @default null
+             */
+            sealFileId: string | null;
+            /** @default  */
+            bankInfo: string;
+            /** @default  */
+            footerNote: string;
+            /** @default  */
+            quoteNote: string;
+            /**
+             * @default {
+             *       "spec": true,
+             *       "unitPrice": true,
+             *       "vat": true
+             *     }
+             */
+            columns: {
+              /** @default true */
+              spec: boolean;
+              /** @default true */
+              unitPrice: boolean;
+              /** @default true */
+              vat: boolean;
+            };
+            /** @default true */
+            showReceiverSign: boolean;
+          };
+        };
+      };
+      /** @description 권한 필요: sales (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SettingsController_updatePrintSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * Format: uuid
+           * @default null
+           */
+          logoFileId?: string | null;
+          /**
+           * Format: uuid
+           * @default null
+           */
+          sealFileId?: string | null;
+          /** @default  */
+          bankInfo?: string;
+          /** @default  */
+          footerNote?: string;
+          /** @default  */
+          quoteNote?: string;
+          /**
+           * @default {
+           *       "spec": true,
+           *       "unitPrice": true,
+           *       "vat": true
+           *     }
+           */
+          columns?: {
+            /** @default true */
+            spec?: boolean;
+            /** @default true */
+            unitPrice?: boolean;
+            /** @default true */
+            vat?: boolean;
+          };
+          /** @default true */
+          showReceiverSign?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 인쇄양식 설정 저장 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * Format: uuid
+             * @default null
+             */
+            logoFileId: string | null;
+            /**
+             * Format: uuid
+             * @default null
+             */
+            sealFileId: string | null;
+            /** @default  */
+            bankInfo: string;
+            /** @default  */
+            footerNote: string;
+            /** @default  */
+            quoteNote: string;
+            /**
+             * @default {
+             *       "spec": true,
+             *       "unitPrice": true,
+             *       "vat": true
+             *     }
+             */
+            columns: {
+              /** @default true */
+              spec: boolean;
+              /** @default true */
+              unitPrice: boolean;
+              /** @default true */
+              vat: boolean;
+            };
+            /** @default true */
+            showReceiverSign: boolean;
+          };
+        };
+      };
+      /** @description 권한 필요: settings.company (write) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -13427,6 +13683,352 @@ export interface operations {
         };
       };
       /** @description 권한 필요: sales (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SalesCrmController_customers: {
+    parameters: {
+      query?: {
+        date?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 매출처 목록: 미수금(연령 구간)·올해 매출·진행 중 견적/주문·다음 할 일 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            date: string;
+            bucketLabels: string[];
+            rows: {
+              receivable: number;
+              overdue: number;
+              buckets: number[];
+              yearSales: number;
+              lastSaleDate: string | null;
+              openOrders: number;
+              lastActivityDate: string | null;
+              nextAction: {
+                date: string;
+                text: string;
+                /** Format: uuid */
+                activityId: string;
+              } | null;
+              /** Format: uuid */
+              partnerId: string;
+              code: string;
+              name: string;
+              bizRegNo: string | null;
+            }[];
+            totals: {
+              receivable: number;
+              overdue: number;
+              yearSales: number;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: sales (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SalesCrmController_customer: {
+    parameters: {
+      query?: {
+        date?: string;
+      };
+      header?: never;
+      path: {
+        partnerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 매출처 상세: 요약·최근 판매 문서·영업 이력 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            receivable: number;
+            overdue: number;
+            buckets: number[];
+            yearSales: number;
+            lastSaleDate: string | null;
+            openOrders: number;
+            lastActivityDate: string | null;
+            nextAction: {
+              date: string;
+              text: string;
+              /** Format: uuid */
+              activityId: string;
+            } | null;
+            date: string;
+            bucketLabels: string[];
+            partner: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              kind: string;
+              bizRegNo: string | null;
+              representative: string | null;
+              phone: string | null;
+              email: string | null;
+              contactName: string | null;
+              address: string | null;
+            };
+            docs: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind:
+                | 'quote'
+                | 'sales_order'
+                | 'shipment'
+                | 'sale'
+                | 'sales_return'
+                | 'purchase_order'
+                | 'receipt'
+                | 'purchase'
+                | 'purchase_return'
+                | 'transfer'
+                | 'adjustment'
+                | 'opening';
+              kindLabel: string;
+              docNo: string;
+              docDate: string;
+              /** @enum {string} */
+              status: 'open' | 'closed' | 'posted' | 'cancelled';
+              total: number;
+            }[];
+            activities: {
+              /** Format: uuid */
+              id: string;
+              /** Format: uuid */
+              partnerId: string;
+              partnerName: string;
+              activityDate: string;
+              /** @enum {string} */
+              kind: 'call' | 'visit' | 'email' | 'meeting' | 'note';
+              kindLabel: string;
+              subject: string;
+              content: string | null;
+              nextAction: string | null;
+              nextActionDate: string | null;
+              done: boolean;
+              createdByName: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: sales (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SalesCrmController_createActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        partnerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: date */
+          activityDate: string;
+          /** @enum {string} */
+          kind: 'call' | 'visit' | 'email' | 'meeting' | 'note';
+          subject: string;
+          content?: string | null;
+          nextAction?: string | null;
+          /** Format: date */
+          nextActionDate?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 영업 활동 기록 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            partnerId: string;
+            partnerName: string;
+            activityDate: string;
+            /** @enum {string} */
+            kind: 'call' | 'visit' | 'email' | 'meeting' | 'note';
+            kindLabel: string;
+            subject: string;
+            content: string | null;
+            nextAction: string | null;
+            nextActionDate: string | null;
+            done: boolean;
+            createdByName: string | null;
+            createdAt: string;
+          };
+        };
+      };
+      /** @description 권한 필요: sales (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SalesCrmController_due: {
+    parameters: {
+      query?: {
+        date?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 기준일까지 해야 할(완료하지 않은) 다음 할 일 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            partnerId: string;
+            partnerName: string;
+            activityDate: string;
+            /** @enum {string} */
+            kind: 'call' | 'visit' | 'email' | 'meeting' | 'note';
+            kindLabel: string;
+            subject: string;
+            content: string | null;
+            nextAction: string | null;
+            nextActionDate: string | null;
+            done: boolean;
+            createdByName: string | null;
+            createdAt: string;
+          }[];
+        };
+      };
+      /** @description 권한 필요: sales (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SalesCrmController_removeActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: sales (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SalesCrmController_updateActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: date */
+          activityDate?: string;
+          /** @enum {string} */
+          kind?: 'call' | 'visit' | 'email' | 'meeting' | 'note';
+          subject?: string;
+          content?: string | null;
+          nextAction?: string | null;
+          /** Format: date */
+          nextActionDate?: string | null;
+          done?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 영업 활동 수정(다음 할 일 완료 포함) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            partnerId: string;
+            partnerName: string;
+            activityDate: string;
+            /** @enum {string} */
+            kind: 'call' | 'visit' | 'email' | 'meeting' | 'note';
+            kindLabel: string;
+            subject: string;
+            content: string | null;
+            nextAction: string | null;
+            nextActionDate: string | null;
+            done: boolean;
+            createdByName: string | null;
+            createdAt: string;
+          };
+        };
+      };
+      /** @description 권한 필요: sales (write) */
       403: {
         headers: {
           [name: string]: unknown;

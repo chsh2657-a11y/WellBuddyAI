@@ -3,6 +3,7 @@ import {
   ITEM_KINDS,
   ITEM_PRICE_SIDES,
   JOURNAL_STATUSES,
+  SALES_ACTIVITY_KINDS,
   TRADE_DOC_KINDS,
   TRADE_DOC_STATUSES,
 } from '@wellbuddy/shared';
@@ -329,4 +330,85 @@ export const InventoryAlertSchema = z.object({
   safetyStock: z.number(),
   /** 적정재고까지 모자란 수량 */
   shortfall: z.number(),
+});
+
+// ── 영업 거래처 관리(P3-15) ──────────────────────────────
+
+export const CustomersQuerySchema = z.object({ date: IsoDate.optional() });
+
+const NextActionSchema = z
+  .object({ date: z.string(), text: z.string(), activityId: z.uuid() })
+  .nullable();
+
+const CustomerStatsSchema = z.object({
+  receivable: z.number(),
+  /** 30일을 넘긴 미수금 */
+  overdue: z.number(),
+  buckets: z.array(z.number()),
+  /** 올해(회계연도) 판매 − 판매반품 공급가액 */
+  yearSales: z.number(),
+  lastSaleDate: z.string().nullable(),
+  /** 진행 중 견적·주문 수 */
+  openOrders: z.number(),
+  lastActivityDate: z.string().nullable(),
+  nextAction: NextActionSchema,
+});
+
+export const CustomerListSchema = z.object({
+  date: z.string(),
+  bucketLabels: z.array(z.string()),
+  rows: z.array(
+    CustomerStatsSchema.extend({
+      partnerId: z.uuid(),
+      code: z.string(),
+      name: z.string(),
+      bizRegNo: z.string().nullable(),
+    }),
+  ),
+  totals: z.object({ receivable: z.number(), overdue: z.number(), yearSales: z.number() }),
+});
+
+export const SalesActivitySchema = z.object({
+  id: z.uuid(),
+  partnerId: z.uuid(),
+  partnerName: z.string(),
+  activityDate: z.string(),
+  kind: z.enum(SALES_ACTIVITY_KINDS),
+  kindLabel: z.string(),
+  subject: z.string(),
+  content: z.string().nullable(),
+  nextAction: z.string().nullable(),
+  nextActionDate: z.string().nullable(),
+  done: z.boolean(),
+  createdByName: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const CustomerDetailSchema = CustomerStatsSchema.extend({
+  date: z.string(),
+  bucketLabels: z.array(z.string()),
+  partner: z.object({
+    id: z.uuid(),
+    code: z.string(),
+    name: z.string(),
+    kind: z.string(),
+    bizRegNo: z.string().nullable(),
+    representative: z.string().nullable(),
+    phone: z.string().nullable(),
+    email: z.string().nullable(),
+    contactName: z.string().nullable(),
+    address: z.string().nullable(),
+  }),
+  docs: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(TRADE_DOC_KINDS),
+      kindLabel: z.string(),
+      docNo: z.string(),
+      docDate: z.string(),
+      status: z.enum(TRADE_DOC_STATUSES),
+      total: z.number(),
+    }),
+  ),
+  activities: z.array(SalesActivitySchema),
 });

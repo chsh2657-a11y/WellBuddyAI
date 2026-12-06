@@ -108,9 +108,12 @@ export function DocForm({
   kind,
   sourceId,
   prefill = [],
+  partnerId,
 }: {
   kind: TradeDocKind;
   sourceId?: string;
+  /** 미리 고를 거래처(영업 거래처 → 새 견적서) */
+  partnerId?: string;
   /** 미리 채울 품목·수량(적정재고 미달 → 발주서) */
   prefill?: { itemId: string; qty: number }[];
 }) {
@@ -126,7 +129,14 @@ export function DocForm({
       </p>
     );
   }
-  return <DocFormBody kind={kind} source={source.data ?? null} prefill={prefill} />;
+  return (
+    <DocFormBody
+      kind={kind}
+      source={source.data ?? null}
+      prefill={prefill}
+      initialPartnerId={partnerId ?? null}
+    />
+  );
 }
 
 /** 앞 문서의 줄(전체 전환은 그대로, 나머지는 남은 수량만) */
@@ -149,10 +159,12 @@ function DocFormBody({
   kind,
   source,
   prefill,
+  initialPartnerId,
 }: {
   kind: TradeDocKind;
   source: TradeDoc | null;
   prefill: { itemId: string; qty: number }[];
+  initialPartnerId: string | null;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -162,7 +174,9 @@ function DocFormBody({
   const stockDoc = kind === 'transfer' || kind === 'opening';
   const showPrice = kind !== 'transfer';
   const [docDate, setDocDate] = useState(todayInKorea());
-  const [partnerId, setPartnerId] = useState<string | null>(source?.partnerId ?? null);
+  const [partnerId, setPartnerId] = useState<string | null>(
+    source?.partnerId ?? initialPartnerId,
+  );
   /** 비어 있으면 첫 창고 */
   const [warehouseChoice, setWarehouseChoice] = useState(source?.warehouseId ?? '');
   /** 창고 이동의 받는 창고(비어 있으면 보내는 창고가 아닌 첫 창고) */

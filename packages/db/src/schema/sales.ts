@@ -259,3 +259,32 @@ export const stockMoves = pgTable(
     tenantIsolationPolicy(),
   ],
 );
+
+/** 영업 활동(P3-15): 거래처와의 전화·방문·메일·미팅·메모와 다음 할 일 */
+export const salesActivities = pgTable(
+  'sales_activities',
+  {
+    id: id(),
+    companyId: companyRef(),
+    partnerId: uuid()
+      .notNull()
+      .references(() => partners.id, { onDelete: 'cascade' }),
+    activityDate: date().notNull(),
+    kind: text().$type<'call' | 'visit' | 'email' | 'meeting' | 'note'>().notNull(),
+    subject: text().notNull(),
+    content: text(),
+    /** 다음 할 일과 그 날짜(대시보드 영업 일정) */
+    nextAction: text(),
+    nextActionDate: date(),
+    done: boolean().notNull().default(false),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('sales_activities_partner_idx').on(t.companyId, t.partnerId, t.activityDate),
+    index('sales_activities_next_idx').on(t.companyId, t.nextActionDate),
+    check('sales_activities_kind_ck', sql`kind in ('call', 'visit', 'email', 'meeting', 'note')`),
+    tenantIsolationPolicy(),
+  ],
+);

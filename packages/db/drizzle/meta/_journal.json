@@ -169,6 +169,13 @@
       "when": 1794906614887,
       "tag": "0023_stock_docs",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796521213618,
+      "tag": "0024_sales_crm",
+      "breakpoints": true
     }
   ]
 }

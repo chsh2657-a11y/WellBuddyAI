@@ -366,3 +366,62 @@ export const StockCountInputSchema = z.object({
     .max(1000, { error: '한 번에 1,000개 품목까지 실사할 수 있습니다.' }),
 });
 export type StockCountInput = z.infer<typeof StockCountInputSchema>;
+
+// ── 영업 거래처 관리(P3-15) ──────────────────────────────
+
+export const SALES_ACTIVITY_KINDS = ['call', 'visit', 'email', 'meeting', 'note'] as const;
+export type SalesActivityKind = (typeof SALES_ACTIVITY_KINDS)[number];
+export const SALES_ACTIVITY_KIND_LABELS: Record<SalesActivityKind, string> = {
+  call: '전화',
+  visit: '방문',
+  email: '메일',
+  meeting: '미팅',
+  note: '메모',
+};
+
+/** 기본값 없는 필드(수정용 partial 에서 기본값이 끼어들지 않게) */
+const SalesActivityFields = {
+  activityDate: IsoDate,
+  kind: z.enum(SALES_ACTIVITY_KINDS, { error: '활동 종류를 골라 주세요.' }),
+  subject: z
+    .string()
+    .trim()
+    .min(1, { error: '제목을 입력해 주세요.' })
+    .max(100, { error: '제목은 100자까지 입력할 수 있습니다.' }),
+  content: optionalText(2000),
+  nextAction: optionalText(200),
+  nextActionDate: z.preprocess(emptyToNull, IsoDate.nullish()),
+};
+
+export const SalesActivityInputSchema = z.object(SalesActivityFields);
+export type SalesActivityInput = z.infer<typeof SalesActivityInputSchema>;
+
+export const SalesActivityUpdateSchema = z
+  .object({ ...SalesActivityFields, done: z.boolean() })
+  .partial();
+export type SalesActivityUpdateInput = z.infer<typeof SalesActivityUpdateSchema>;
+
+// ── 인쇄양식 설정(P3-16) ─────────────────────────────────
+
+export const PrintSettingsSchema = z.object({
+  /** 회사 로고·직인 이미지(파일 id, PNG·JPEG·WEBP) */
+  logoFileId: z.uuid().nullable().default(null),
+  sealFileId: z.uuid().nullable().default(null),
+  /** 입금 계좌 안내(예: 국민은행 123-45-6789 예금주 ○○상사) */
+  bankInfo: z.string().trim().max(200).default(''),
+  /** 인쇄물 하단 안내문 */
+  footerNote: z.string().trim().max(500).default(''),
+  /** 견적서의 유효기간·조건 안내 */
+  quoteNote: z.string().trim().max(300).default(''),
+  /** 품목 표에 보일 열 */
+  columns: z
+    .object({
+      spec: z.boolean().default(true),
+      unitPrice: z.boolean().default(true),
+      vat: z.boolean().default(true),
+    })
+    .default({ spec: true, unitPrice: true, vat: true }),
+  /** 거래명세서 인수자 서명란 */
+  showReceiverSign: z.boolean().default(true),
+});
+export type PrintSettings = z.infer<typeof PrintSettingsSchema>;

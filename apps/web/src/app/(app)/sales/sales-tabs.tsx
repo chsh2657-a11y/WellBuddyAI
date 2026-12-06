@@ -8,6 +8,7 @@ export const SALES_TABS = [
   { href: '/sales/sales', label: '판매' },
   { href: '/sales/purchases', label: '구매' },
   { href: '/sales/inventory', label: '재고' },
+  { href: '/sales/customers', label: '거래처' },
   { href: '/sales/items', label: '품목' },
   { href: '/sales/warehouses', label: '창고' },
   { href: '/sales/prices', label: '거래처별 단가' },
