@@ -124,6 +124,8 @@ export const TradeDocSchema = TradeDocHeaderSchema.extend({
   sourceDoc: z
     .object({ id: z.uuid(), kind: z.enum(TRADE_DOC_KINDS), docNo: z.string() })
     .nullable(),
+  /** 자재출고·생산입고의 작업지시(P4) */
+  workOrder: z.object({ id: z.uuid(), woNo: z.string() }).nullable(),
   createdByName: z.string().nullable(),
   cancelReason: z.string().nullable(),
   cancelledAt: z.string().nullable(),

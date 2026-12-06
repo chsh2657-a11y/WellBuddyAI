@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ShoppingCart } from 'lucide-react';
+import { Factory, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,7 @@ import { apiFetch } from '@/lib/api';
 import { can, useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { formatQty } from '../../sales/_lib/trade';
+import { WorkOrderDialog, type WorkOrderPrefill } from '../_components/work-order-dialog';
 import { MRP_KEY, type ProductionItem } from '../_lib/production';
 
 interface MrpRow {
@@ -47,6 +48,8 @@ const qtyOrDash = (v: number) => (v ? formatQty(v) : '—');
 export function MrpView() {
   const { data: session } = useSession();
   const canOrder = can(session, 'sales', 'write');
+  const canMake = can(session, 'production', 'write');
+  const [making, setMaking] = useState<WorkOrderPrefill | null>(null);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const params = new URLSearchParams();
@@ -107,7 +110,8 @@ export function MrpView() {
                 <TableHead className="w-20 text-right">할당</TableHead>
                 <TableHead className="w-20 text-right">적정재고</TableHead>
                 <TableHead className="w-28 text-right">제안 수량</TableHead>
-                <TableHead className="min-w-28 pr-5">매입처</TableHead>
+                <TableHead className="min-w-28">매입처</TableHead>
+                <TableHead className="w-28 pr-5" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -139,12 +143,26 @@ export function MrpView() {
                   >
                     {r.net > 0 ? `${formatQty(r.net)} ${r.item.unit}` : '충분'}
                   </TableCell>
-                  <TableCell className="pr-5">{r.supplier?.name ?? ''}</TableCell>
+                  <TableCell>{r.supplier?.name ?? ''}</TableCell>
+                  <TableCell className="pr-5 text-right">
+                    {canMake && r.kind === 'make' && r.net > 0 ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setMaking({ itemId: r.item.id, qty: r.net, dueDate: r.needBy })
+                        }
+                      >
+                        <Factory />
+                        작업지시
+                      </Button>
+                    ) : null}
+                  </TableCell>
                 </TableRow>
               ))}
               {mrp.data && rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={12} className="py-8 text-center text-muted-foreground">
                     진행 중인 생산계획이 없습니다. 생산계획을 먼저 세우세요.
                   </TableCell>
                 </TableRow>
@@ -196,6 +214,7 @@ export function MrpView() {
           </CardContent>
         </Card>
       ) : null}
+      {making ? <WorkOrderDialog prefill={making} onClose={() => setMaking(null)} /> : null}
     </div>
   );
 }

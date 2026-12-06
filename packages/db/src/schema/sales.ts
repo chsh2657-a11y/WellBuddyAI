@@ -8,28 +8,27 @@ import {
   date,
   index,
   integer,
-  numeric,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createdAt, id, updatedAt } from './_columns.js';
+import { createdAt, id, quantity, updatedAt } from './_columns.js';
 import { tenantIsolationPolicy } from './_rls.js';
 import { accounts, partners } from './accounting-master.js';
 import { users } from './auth.js';
 import { companies } from './companies.js';
 import { taxInvoices } from './evidence.js';
 import { journalEntries } from './journal.js';
+import { workOrders } from './production.js';
 
 const companyRef = () =>
   uuid()
     .notNull()
     .references(() => companies.id, { onDelete: 'cascade' });
 const won = () => bigint({ mode: 'number' });
-/** 수량: 소수 셋째 자리까지 */
-export const quantity = () => numeric({ precision: 15, scale: 3, mode: 'number' });
+export { quantity };
 
 /** 품목(상품·제품·원재료·서비스) */
 export const items = pgTable(
@@ -161,6 +160,8 @@ export const tradeDocs = pgTable(
     costEntryId: uuid().references(() => journalEntries.id, { onDelete: 'restrict' }),
     /** 짝지은 세금계산서(우리가 발행했거나 홈택스에서 수집한 것). 월합계는 여러 문서가 한 장을 가리킨다 */
     taxInvoiceId: uuid().references((): AnyPgColumn => taxInvoices.id, { onDelete: 'set null' }),
+    /** 자재출고·생산입고의 작업지시(P4) */
+    workOrderId: uuid().references((): AnyPgColumn => workOrders.id, { onDelete: 'restrict' }),
     cancelledAt: timestamp({ withTimezone: true }),
     cancelledBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     cancelReason: text(),
@@ -173,12 +174,17 @@ export const tradeDocs = pgTable(
     index('trade_docs_company_kind_date_idx').on(t.companyId, t.kind, t.docDate),
     index('trade_docs_source_idx').on(t.sourceDocId),
     index('trade_docs_tax_invoice_idx').on(t.taxInvoiceId),
+    index('trade_docs_work_order_idx').on(t.workOrderId),
     check(
       'trade_docs_kind_ck',
-      sql`kind in ('quote', 'sales_order', 'shipment', 'sale', 'sales_return', 'purchase_order', 'receipt', 'purchase', 'purchase_return', 'transfer', 'adjustment', 'opening')`,
+      sql`kind in ('quote', 'sales_order', 'shipment', 'sale', 'sales_return', 'purchase_order', 'receipt', 'purchase', 'purchase_return', 'transfer', 'adjustment', 'opening', 'production_issue', 'production_receipt')`,
     ),
     check('trade_docs_status_ck', sql`status in ('open', 'closed', 'posted', 'cancelled')`),
     check('trade_docs_total_ck', sql`total = supply_total + vat_total`),
+    check(
+      'trade_docs_work_order_ck',
+      sql`(kind in ('production_issue', 'production_receipt')) = (work_order_id is not null)`,
+    ),
     check(
       'trade_docs_transfer_ck',
       sql`kind <> 'transfer' or (to_warehouse_id is not null and to_warehouse_id <> warehouse_id)`,
@@ -227,6 +233,7 @@ export const tradeDocLines = pgTable(
 /**
  * 재고 이동(재고수불부). 들어오면 qty·amount 가 +, 나가면 -.
  * 문서를 취소하면 그 문서의 이동을 지우고 품목 원가를 다시 계산한다.
+ * 생산(P4): 작업지시 묶음(group_id) 안의 자재 출고 금액은 재공품이 되고, 생산입고(derived)가 그 재공품을 가져간다.
  */
 export const stockMoves = pgTable(
   'stock_moves',
@@ -243,18 +250,27 @@ export const stockMoves = pgTable(
     seq: bigint({ mode: 'number' }).generatedAlwaysAsIdentity(),
     qty: quantity().notNull(),
     amount: won().notNull().default(0),
-    costing: text().$type<'fixed' | 'average' | 'none'>().notNull(),
+    costing: text().$type<'fixed' | 'average' | 'none' | 'derived'>().notNull(),
     docId: uuid()
       .notNull()
       .references(() => tradeDocs.id, { onDelete: 'cascade' }),
     docLineId: uuid().references(() => tradeDocLines.id, { onDelete: 'cascade' }),
     lotNo: text(),
+    /** 작업지시(생산 묶음) */
+    groupId: uuid().references((): AnyPgColumn => workOrders.id, { onDelete: 'restrict' }),
+    /** 생산입고에 바로 붙는 원가(외주가공비) */
+    directCost: won().notNull().default(0),
+    /** 월말 제조원가 계산이 배부한 가공비 */
+    allocatedCost: won().notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [
     index('stock_moves_item_idx').on(t.companyId, t.itemId, t.moveDate),
     index('stock_moves_doc_idx').on(t.docId),
-    check('stock_moves_costing_ck', sql`costing in ('fixed', 'average', 'none')`),
+    index('stock_moves_group_idx').on(t.groupId),
+    check('stock_moves_costing_ck', sql`costing in ('fixed', 'average', 'none', 'derived')`),
+    check('stock_moves_derived_ck', sql`costing <> 'derived' or group_id is not null`),
+    check('stock_moves_cost_ck', sql`direct_cost >= 0 and allocated_cost >= 0`),
     check('stock_moves_qty_ck', sql`qty <> 0`),
     tenantIsolationPolicy(),
   ],

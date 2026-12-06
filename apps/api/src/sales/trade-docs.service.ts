@@ -18,6 +18,7 @@ import {
   type Transaction,
   users,
   warehouses,
+  workOrders,
 } from '@wellbuddy/db';
 import {
   ENABLED_TRADE_DOC_KINDS,
@@ -25,6 +26,7 @@ import {
   formatJournalNo,
   isOrderKind,
   isStockItem,
+  PRODUCTION_DOC_KINDS,
   PURCHASE_DOC_KINDS,
   SALES_DOC_KINDS,
   type StockCountInput,
@@ -73,7 +75,19 @@ const STOCK_ONLY_KINDS: readonly TradeDocKind[] = [
   'transfer',
   'adjustment',
   'opening',
+  'production_issue',
+  'production_receipt',
 ];
+
+const isProductionKind = (kind: TradeDocKind) =>
+  (PRODUCTION_DOC_KINDS as readonly string[]).includes(kind);
+
+export interface CreateOptions {
+  /** 재고 실사·작업지시가 만드는 문서(화면에서 직접 입력하지 않는 종류) */
+  internal?: boolean;
+  /** 자재출고·생산입고의 작업지시 */
+  workOrderId?: string;
+}
 
 const needsPartner = (kind: TradeDocKind) =>
   (SALES_DOC_KINDS as readonly string[]).includes(kind) ||
@@ -179,8 +193,10 @@ export class TradeDocsService {
         toWarehouseName: toWarehouse.name,
         source: { id: source.id, kind: source.kind, docNo: source.docNo },
         createdByName: users.name,
+        workOrder: { id: workOrders.id, woNo: workOrders.woNo },
       })
       .from(tradeDocs)
+      .leftJoin(workOrders, eq(workOrders.id, tradeDocs.workOrderId))
       .leftJoin(partners, eq(partners.id, tradeDocs.partnerId))
       .leftJoin(warehouses, eq(warehouses.id, tradeDocs.warehouseId))
       .leftJoin(toWarehouse, eq(toWarehouse.id, tradeDocs.toWarehouseId))
@@ -242,6 +258,7 @@ export class TradeDocsService {
       warehouseName: row.warehouseName,
       toWarehouseName: row.toWarehouseName,
       sourceDoc: row.source?.id ? row.source : null,
+      workOrder: row.workOrder?.id ? row.workOrder : null,
       createdByName: row.createdByName,
       cancelReason: doc.cancelReason,
       cancelledAt: doc.cancelledAt?.toISOString() ?? null,
@@ -356,11 +373,27 @@ export class TradeDocsService {
 
   // ── 작성 ─────────────────────────────────────────────
 
-  /** internal: 재고 실사가 만드는 재고 조정(줄 수량이 음수일 수 있다) */
-  async create(input: TradeDocInput, options: { internal?: boolean } = {}) {
+  /** internal: 재고 실사가 만드는 재고 조정(줄 수량이 음수일 수 있다), 작업지시의 자재출고·생산입고 */
+  async create(input: TradeDocInput, options: CreateOptions = {}) {
+    try {
+      const id = await this.db.tenant((tx) => this.createIn(tx, input, options));
+      return this.get(id);
+    } catch (e) {
+      throw this.mapCreateError(e);
+    }
+  }
+
+  /** 같은 트랜잭션 안에서 문서를 만든다(작업지시가 쓴다). 만든 문서 id */
+  async createIn(tx: Transaction, input: TradeDocInput, options: CreateOptions = {}) {
     const { companyId, userId } = requireCompanyContext();
     if (input.kind === 'adjustment' && !options.internal) {
       throw new AppException('USE_STOCK_COUNT', '재고 조정은 재고 실사에서 입력해 주세요.');
+    }
+    if (isProductionKind(input.kind) && !(options.internal && options.workOrderId)) {
+      throw new AppException(
+        'USE_WORK_ORDER',
+        `${TRADE_DOC_KIND_LABELS[input.kind]}은(는) 작업지시에서 입력해 주세요.`,
+      );
     }
     if (!ENABLED_TRADE_DOC_KINDS.includes(input.kind) && !options.internal) {
       throw new AppException(
@@ -371,8 +404,8 @@ export class TradeDocsService {
     if (input.kind === 'transfer' && !input.toWarehouseId) {
       throw new AppException('TO_WAREHOUSE_REQUIRED', '받는 창고를 선택해 주세요.');
     }
-    try {
-      const id = await this.db.tenant(async (tx) => {
+    {
+      {
         const kind = input.kind;
         if (needsPartner(kind) && !input.partnerId) {
           throw new AppException('PARTNER_REQUIRED', '거래처를 선택해 주세요.');
@@ -427,25 +460,33 @@ export class TradeDocsService {
         if (kind === 'transfer' && input.toWarehouseId === warehouseId) {
           throw new AppException('SAME_WAREHOUSE', '보내는 창고와 받는 창고가 같습니다.');
         }
-        // 창고 이동·재고 조정은 금액을 정하지 않는다(원가는 이동평균이 정한다)
-        const valued = kind !== 'transfer' && kind !== 'adjustment';
+        // 창고 이동·재고 조정·자재출고는 금액을 정하지 않는다(원가는 이동평균이 정한다).
+        // 생산입고는 외주처가 있을 때만 가공비(완성품 줄)를 받는다
+        const valued =
+          kind === 'production_receipt'
+            ? !!input.partnerId
+            : kind !== 'transfer' && kind !== 'adjustment' && kind !== 'production_issue';
+        // 세금계산서를 주고받는 문서(매출·매입, 외주 생산입고)
+        const taxed = needsPartner(kind) || (kind === 'production_receipt' && !!input.partnerId);
         const side = (SALES_DOC_KINDS as readonly string[]).includes(kind) ? 'sales' : 'purchase';
         const prices = await this.itemsService.pricesIn(tx, side, itemIds, input.partnerId);
         const lines = input.lines.map((l, i) => {
           const item = itemById.get(l.itemId)!;
           const fromSource = l.sourceLineId ? sourceLineById.get(l.sourceLineId) : undefined;
-          const unitPrice = valued
+          // 생산입고의 소모 자재 줄(음수)은 금액이 없다
+          const lineValued = valued && l.qty > 0;
+          const unitPrice = lineValued
             ? (l.unitPrice ?? fromSource?.unitPrice ?? prices.get(l.itemId)?.unitPrice ?? 0)
             : 0;
           let supply = 0;
           try {
-            if (valued) supply = lineSupply(l.qty, unitPrice);
+            if (lineValued) supply = lineSupply(l.qty, unitPrice);
           } catch (e) {
             if (e instanceof MoneyError)
               throw new AppException('AMOUNT_INVALID', `${i + 1}행: ${e.message}`);
             throw e;
           }
-          const vat = needsPartner(kind) ? vatFromSupply(supply, item.vatType).vat : 0;
+          const vat = taxed ? vatFromSupply(supply, item.vatType).vat : 0;
           return {
             lineNo: i + 1,
             item,
@@ -496,12 +537,13 @@ export class TradeDocsService {
             toWarehouseId: kind === 'transfer' ? (input.toWarehouseId ?? null) : null,
             sourceDocId: source?.id ?? null,
             status: isOrderKind(kind) ? 'open' : 'posted',
-            evidenceType: needsPartner(kind) ? (input.evidenceType ?? null) : null,
+            evidenceType: taxed ? (input.evidenceType ?? null) : null,
             supplyTotal,
             vatTotal,
             total: supplyTotal + vatTotal,
             dueDate: input.dueDate ?? null,
             memo: input.memo ?? null,
+            workOrderId: isProductionKind(kind) ? options.workOrderId! : null,
             createdBy: userId,
           })
           .returning();
@@ -546,29 +588,34 @@ export class TradeDocsService {
             action: 'trade_doc.create',
             entity: 'trade_doc',
             entityId: doc!.id,
-            after: { kind, docNo: doc!.docNo, total: doc!.total, sourceDocId: source?.id ?? null },
+            after: {
+              kind,
+              docNo: doc!.docNo,
+              total: doc!.total,
+              sourceDocId: source?.id ?? null,
+              workOrderId: doc!.workOrderId,
+            },
           },
           tx,
         );
         return doc!.id;
-      });
-      return this.get(id);
-    } catch (e) {
-      if (isForeignKeyViolation(e)) {
-        throw new AppException(
-          'REFERENCE_NOT_FOUND',
-          '연결한 거래처·창고·품목을 찾을 수 없습니다.',
-        );
       }
-      if (isUniqueViolation(e)) {
-        throw new AppException(
-          'DOC_NO_CONFLICT',
-          '같은 번호의 문서를 동시에 만들었습니다. 다시 저장해 주세요.',
-          HttpStatus.CONFLICT,
-        );
-      }
-      throw e;
     }
+  }
+
+  /** 문서 저장 중 DB 오류를 사용자 메시지로 */
+  mapCreateError(e: unknown): unknown {
+    if (isForeignKeyViolation(e)) {
+      return new AppException('REFERENCE_NOT_FOUND', '연결한 거래처·창고·품목을 찾을 수 없습니다.');
+    }
+    if (isUniqueViolation(e)) {
+      return new AppException(
+        'DOC_NO_CONFLICT',
+        '같은 번호의 문서를 동시에 만들었습니다. 다시 저장해 주세요.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    return e;
   }
 
   /** 이 문서가 스스로 재고를 움직이는가(입고 → 구매, 출고 → 판매 전환은 앞 문서가 움직였다) */
@@ -583,6 +630,8 @@ export class TradeDocsService {
       'opening',
       'transfer',
       'adjustment',
+      'production_issue',
+      'production_receipt',
     ].includes(kind);
   }
 
@@ -760,6 +809,31 @@ export class TradeDocsService {
       if (rows.length) await tx.insert(stockMoves).values(rows);
       return;
     }
+    if (isProductionKind(doc.kind)) {
+      // 자재출고: 꺼낸 자재는 재공품(작업지시 묶음)으로. 생산입고: 소모 자재(음수 줄)를 먼저, 완성품은 재공품에서 가져간다
+      const rows = lines.map((l) => {
+        const out = doc.kind === 'production_issue' ? -l.qty : l.qty;
+        return {
+          companyId,
+          itemId: l.itemId,
+          warehouseId: l.warehouseId ?? doc.warehouseId!,
+          moveDate: doc.docDate,
+          qty: out,
+          amount: 0,
+          costing: out < 0 ? ('average' as const) : ('derived' as const),
+          docId: doc.id,
+          docLineId: l.id,
+          lotNo: l.lotNo,
+          groupId: doc.workOrderId!,
+          // 외주가공비(완성품 줄 공급가액)는 생산입고 원가에 바로 붙는다
+          directCost: out > 0 ? l.supply : 0,
+        };
+      });
+      // 소모(출고) 줄을 먼저 넣어 같은 문서 안에서도 입력 순서가 맞게 한다
+      rows.sort((a, b) => Number(a.qty > 0) - Number(b.qty > 0));
+      if (rows.length) await tx.insert(stockMoves).values(rows);
+      return;
+    }
     const plan: Record<string, { sign: 1 | -1; costing: 'fixed' | 'average' } | null> = {
       receipt: { sign: 1, costing: 'fixed' },
       purchase: source?.kind === 'receipt' ? null : { sign: 1, costing: 'fixed' },
@@ -824,6 +898,10 @@ export class TradeDocsService {
   }
 
   /** 재원가(재고 부족이면 거부) 뒤 관련 문서들의 전표를 맞춘다. */
+  async settleIn(tx: Transaction, itemIds: string[], docIds: string[]) {
+    await this.settle(tx, itemIds, docIds);
+  }
+
   private async settle(tx: Transaction, itemIds: string[], docIds: string[]) {
     const changed = await this.inventory.recostIn(tx, itemIds);
     for (const id of new Set([...docIds, ...changed])) await this.posting.syncIn(tx, id);
@@ -960,6 +1038,20 @@ export class TradeDocsService {
       if (!doc) throw new NotFoundException();
       if (doc.status === 'cancelled') {
         throw new AppException('ALREADY_CANCELLED', '이미 취소한 문서입니다.', HttpStatus.CONFLICT);
+      }
+      if (doc.workOrderId) {
+        const [wo] = await tx
+          .select({ status: workOrders.status, woNo: workOrders.woNo })
+          .from(workOrders)
+          .where(eq(workOrders.id, doc.workOrderId))
+          .for('update');
+        if (wo?.status === 'completed') {
+          throw new AppException(
+            'WORK_ORDER_COMPLETED',
+            `완료한 작업지시(${wo.woNo})의 문서입니다. 작업지시를 다시 연 뒤 취소해 주세요.`,
+            HttpStatus.CONFLICT,
+          );
+        }
       }
       const children = await tx
         .select({ docNo: tradeDocs.docNo, kind: tradeDocs.kind })

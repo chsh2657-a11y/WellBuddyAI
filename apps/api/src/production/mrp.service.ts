@@ -15,6 +15,7 @@ import { AppException } from '../common/errors.js';
 import { DbService } from '../db/db.service.js';
 import { itemBrief, loadBomsIn } from './boms.service.js';
 import { processedQtyIn } from './plans.service.js';
+import { openWorkOrderSupplyIn } from './work-orders.service.js';
 
 export interface MrpQuery {
   /** 생산계획 납기 범위(비우면 진행 중인 계획 전부) */
@@ -28,7 +29,8 @@ const round3 = (v: number) => Math.round(v * 1000) / 1000;
  * 자재소요계획(MRP, P4-03): 진행 중인 생산계획을 BOM 으로 전개해 순소요를 구하고
  * BOM 이 있는 품목은 생산 제안, 없는 품목은 구매 제안(최근 매입처와 함께)으로 낸다.
  * - 현재고: 오늘까지의 모든 창고 재고
- * - 입고 예정: 진행 중인 발주서의 남은 수량
+ * - 입고 예정: 진행 중인 발주서의 남은 수량, 진행 중인 작업지시의 남은 생산
+ * - 할당: 진행 중인 작업지시가 아직 쓰지 않은 자재
  * - 적정재고: 품목의 적정재고만큼 더 남긴다
  */
 @Injectable()
@@ -123,6 +125,11 @@ export class MrpService {
       const remaining = round3(l.qty - (processed.get(l.id) ?? 0));
       if (remaining > 0) get(l.itemId).incoming = round3(get(l.itemId).incoming + remaining);
     }
+
+    // 진행 중인 작업지시: 남은 생산은 입고 예정, 아직 쓰지 않은 자재는 할당
+    const wo = await openWorkOrderSupplyIn(tx);
+    for (const [id, qty] of wo.incoming) get(id).incoming = round3(get(id).incoming + qty);
+    for (const [id, qty] of wo.allocated) get(id).allocated = round3(get(id).allocated + qty);
 
     const safety = await tx
       .select({ id: items.id, safetyStock: items.safetyStock })

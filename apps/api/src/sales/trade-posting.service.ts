@@ -39,6 +39,11 @@ interface EntryLine {
 /** 문서 금액·재고 이동으로 정한 "있어야 할" 전표 */
 type DesiredEntry = Omit<JournalEntryInput, 'lines'> & { lines: EntryLine[] };
 
+/** 재공품 */
+const WIP_CODE = '169';
+/** 외주가공비(제조원가) */
+const OUTSOURCING_CODE = '533';
+
 /** 거래 전표가 쓰는 표준 계정 */
 const NEEDED_CODES = [
   SYSTEM_ACCOUNTS.accountsReceivable,
@@ -46,6 +51,9 @@ const NEEDED_CODES = [
   SYSTEM_ACCOUNTS.vatPaid,
   SYSTEM_ACCOUNTS.vatReceived,
   '402',
+  // 생산(P4): 재공품·외주가공비
+  WIP_CODE,
+  OUTSOURCING_CODE,
   ...new Set(
     Object.values(ITEM_KIND_ACCOUNTS).flatMap((a) =>
       [a.inventory, a.revenue, a.cogs, a.purchase].filter((c): c is string => !!c),
@@ -291,6 +299,9 @@ export class TradePostingService {
     doc: Doc,
     ctx: NonNullable<Awaited<ReturnType<TradePostingService['context']>>>,
   ): Promise<DesiredEntry | null> {
+    if (doc.kind === 'production_issue' || doc.kind === 'production_receipt') {
+      return this.productionEntry(tx, doc, ctx);
+    }
     if (!['shipment', 'sale', 'sales_return', 'adjustment'].includes(doc.kind)) return null;
     const amounts = await this.moveAmountsIn(tx, doc.id);
     const debit = new Map<string, number>();
@@ -325,6 +336,74 @@ export class TradePostingService {
         doc.kind === 'adjustment'
           ? this.description(doc, ctx.partnerName)
           : `[매출원가] ${this.description(doc, ctx.partnerName)}`,
+      lines,
+    };
+  }
+
+  /**
+   * 생산 원가 전표(P4-05): 재고 이동 금액으로 만든다.
+   * - 자재출고·소모: (차) 재공품 / (대) 자재 재고계정
+   * - 외주가공비: (차) 재공품 / (대) 외주가공비
+   * - 완성(생산입고): (차) 제품 재고계정 / (대) 재공품
+   */
+  private async productionEntry(
+    tx: Transaction,
+    doc: Doc,
+    ctx: NonNullable<Awaited<ReturnType<TradePostingService['context']>>>,
+  ): Promise<DesiredEntry | null> {
+    const moves = await tx
+      .select({
+        docLineId: stockMoves.docLineId,
+        amount: stockMoves.amount,
+        directCost: stockMoves.directCost,
+      })
+      .from(stockMoves)
+      .where(eq(stockMoves.docId, doc.id));
+    const byLine = new Map<string, { amount: number; direct: number }>();
+    for (const m of moves) {
+      if (!m.docLineId) continue;
+      const v = byLine.get(m.docLineId) ?? { amount: 0, direct: 0 };
+      v.amount += m.amount;
+      v.direct += m.directCost;
+      byLine.set(m.docLineId, v);
+    }
+    const wip = ctx.account(WIP_CODE);
+    const lines: EntryLine[] = [];
+    const add = (accountId: string, debit: number, credit: number) => {
+      const same = lines.find(
+        (l) => l.accountId === accountId && (debit ? l.debit > 0 : l.credit > 0),
+      );
+      if (same) {
+        same.debit += debit;
+        same.credit += credit;
+      } else lines.push({ accountId, debit, credit, partnerId: null });
+    };
+    // 소모(재공품 쌓임) → 외주가공비 → 완성(재공품에서 제품으로) 순서로 적는다
+    const consumed = ctx.lines.filter((l) => (byLine.get(l.id)?.amount ?? 0) < 0);
+    const made = ctx.lines.filter((l) => (byLine.get(l.id)?.amount ?? 0) > 0);
+    for (const l of consumed) {
+      const amount = -byLine.get(l.id)!.amount;
+      add(wip, amount, 0);
+      add(this.purchaseAccount(l.item, ctx.account), 0, amount);
+    }
+    for (const l of made) {
+      const direct = byLine.get(l.id)!.direct;
+      if (direct > 0) {
+        add(wip, direct, 0);
+        add(ctx.account(OUTSOURCING_CODE), 0, direct);
+      }
+    }
+    for (const l of made) {
+      const amount = byLine.get(l.id)!.amount;
+      add(this.purchaseAccount(l.item, ctx.account), amount, 0);
+      add(wip, 0, amount);
+    }
+    if (lines.length === 0) return null;
+    return {
+      entryDate: doc.docDate,
+      type: 'general',
+      vat: null,
+      description: `[생산원가] ${this.description(doc, ctx.partnerName)}`,
       lines,
     };
   }

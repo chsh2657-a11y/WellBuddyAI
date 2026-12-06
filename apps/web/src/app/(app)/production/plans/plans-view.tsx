@@ -3,7 +3,7 @@
 import { todayInKorea } from '@wellbuddy/accounting-core';
 import type { ProductionPlanStatus } from '@wellbuddy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Plus, Trash2 } from 'lucide-react';
+import { Download, Factory, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -33,6 +33,7 @@ import {
 import { ApiError, apiFetch } from '@/lib/api';
 import { can, useSession } from '@/lib/session';
 import { formatQty } from '../../sales/_lib/trade';
+import { WorkOrderDialog, type WorkOrderPrefill } from '../_components/work-order-dialog';
 import {
   BOMS_KEY,
   type BomListRow,
@@ -61,6 +62,7 @@ export function PlansView() {
   const writable = can(session, 'production', 'write');
   const [status, setStatus] = useState<StatusFilter>('open');
   const [editing, setEditing] = useState<Plan | 'new' | null>(null);
+  const [making, setMaking] = useState<WorkOrderPrefill | null>(null);
   const plans = useQuery({
     queryKey: [...PLANS_KEY, status],
     queryFn: () =>
@@ -141,7 +143,7 @@ export function PlansView() {
               <TableHead className="w-20">상태</TableHead>
               <TableHead className="min-w-40">주문서</TableHead>
               <TableHead className="min-w-32">메모</TableHead>
-              <TableHead className="w-40 pr-5" />
+              <TableHead className="w-56 pr-5" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -187,6 +189,23 @@ export function PlansView() {
                 <TableCell className="pr-5 text-right">
                   {writable ? (
                     <div className="flex justify-end gap-1">
+                      {p.status === 'open' ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setMaking({
+                              itemId: p.item.id,
+                              qty: p.qty,
+                              dueDate: p.planDate,
+                              planId: p.id,
+                            })
+                          }
+                        >
+                          <Factory />
+                          작업지시
+                        </Button>
+                      ) : null}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -231,6 +250,7 @@ export function PlansView() {
           onSaved={invalidate}
         />
       ) : null}
+      {making ? <WorkOrderDialog prefill={making} onClose={() => setMaking(null)} /> : null}
     </Card>
   );
 }

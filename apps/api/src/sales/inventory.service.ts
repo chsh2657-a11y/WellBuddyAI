@@ -16,6 +16,8 @@ import {
   tradeDocs,
   type Transaction,
   warehouses,
+  workOrderMaterials,
+  workOrders,
 } from '@wellbuddy/db';
 import {
   formatJournalNo,
@@ -23,7 +25,7 @@ import {
   LEDGER_STATUSES,
   TRADE_DOC_KIND_LABELS,
 } from '@wellbuddy/shared';
-import { and, asc, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, lte, sql } from 'drizzle-orm';
 import { ReportsService } from '../accounting/reports.service.js';
 import { todayKst } from '../common/dates.js';
 import { AppException } from '../common/errors.js';
@@ -59,6 +61,8 @@ export interface SummaryQuery {
 
 /** 품목 구분 기본 재고 계정 */
 const DEFAULT_INVENTORY_CODES = ['146', '150', '153'];
+/** 재공품(작업지시에 쌓인 자재·가공비) */
+const WIP_CODE = '169';
 
 /** 영업 문서가 만든 전표와 그 역분개(대사에서 일반 전표와 나눈다) */
 const fromTrade = sql`(${journalEntries.source} = 'trade' or (${journalEntries.source} = 'reversal' and exists (
@@ -79,12 +83,13 @@ export class InventoryService {
 
   /**
    * 품목들의 이동을 처음부터 다시 계산한다.
+   * - 생산 묶음(작업지시)으로 이어진 품목까지 함께 계산한다(원재료가 바뀌면 반제품·완제품·매출원가도 바뀐다).
    * - 품목·창고별 재고가 어느 날이든 0보다 작아지면 INSUFFICIENT_STOCK 으로 거부한다.
-   * - 평균원가 이동의 금액이 바뀌면 고치고, 그 이동이 속한 문서 id 들을 돌려준다(원가 전표를 다시 맞춘다).
+   * - 평균원가·생산입고 이동의 금액이 바뀌면 고치고, 그 이동이 속한 문서 id 들을 돌려준다(원가 전표를 다시 맞춘다).
    */
   async recostIn(tx: Transaction, itemIds: string[]): Promise<Set<string>> {
     const changedDocs = new Set<string>();
-    const ids = [...new Set(itemIds)];
+    const ids = await this.linkedItemsIn(tx, [...new Set(itemIds)]);
     if (ids.length === 0) return changedDocs;
     // 같은 품목을 동시에 고치지 않게 품목 행을 잠근다
     const flags = await tx
@@ -96,10 +101,11 @@ export class InventoryService {
       })
       .from(items)
       .where(inArray(items.id, ids))
+      .orderBy(asc(items.id))
       .for('update');
     const lotItems = new Set(flags.filter((f) => f.trackLot || f.trackSerial).map((f) => f.id));
     const serialItems = new Set(flags.filter((f) => f.trackSerial).map((f) => f.id));
-    const rows = await tx
+    const raw = await tx
       .select({
         id: stockMoves.id,
         itemId: stockMoves.itemId,
@@ -111,9 +117,45 @@ export class InventoryService {
         costing: stockMoves.costing,
         docId: stockMoves.docId,
         lotNo: stockMoves.lotNo,
+        groupId: stockMoves.groupId,
+        directCost: stockMoves.directCost,
+        allocatedCost: stockMoves.allocatedCost,
+        woQty: workOrders.qty,
+        woStatus: workOrders.status,
       })
       .from(stockMoves)
+      .leftJoin(workOrders, eq(workOrders.id, stockMoves.groupId))
       .where(inArray(stockMoves.itemId, ids));
+    // 작업지시별 자재 소요량(재공품이 몇 개 분량인지 센다)
+    const groupIds = [...new Set(raw.flatMap((r) => (r.groupId ? [r.groupId] : [])))];
+    const materials = new Map<string, Map<string, number>>();
+    if (groupIds.length > 0) {
+      const mats = await tx
+        .select({
+          workOrderId: workOrderMaterials.workOrderId,
+          itemId: workOrderMaterials.itemId,
+          requiredQty: workOrderMaterials.requiredQty,
+        })
+        .from(workOrderMaterials)
+        .where(inArray(workOrderMaterials.workOrderId, groupIds));
+      for (const m of mats) {
+        const map = materials.get(m.workOrderId) ?? new Map<string, number>();
+        map.set(m.itemId, m.requiredQty);
+        materials.set(m.workOrderId, map);
+      }
+    }
+    const rows = raw.map((r) => ({
+      ...r,
+      group: r.groupId
+        ? {
+            id: r.groupId,
+            qty: r.woQty ?? 0,
+            closed: r.woStatus === 'completed',
+            materials: materials.get(r.groupId),
+          }
+        : null,
+      addedCost: r.directCost + r.allocatedCost,
+    }));
 
     // LOT·시리얼 품목은 LOT 별로 재고가 모자라지 않은지 본다
     const shortages = [
@@ -137,13 +179,56 @@ export class InventoryService {
 
     const { amounts } = costMoves(rows);
     for (const row of rows) {
-      if (row.costing !== 'average') continue;
+      if (row.costing !== 'average' && row.costing !== 'derived') continue;
       const amount = amounts.get(row.id) ?? 0;
       if (amount === row.amount) continue;
       await tx.update(stockMoves).set({ amount }).where(eq(stockMoves.id, row.id));
       changedDocs.add(row.docId);
     }
     return changedDocs;
+  }
+
+  /** 생산 묶음(작업지시)으로 이어진 품목들까지 넓힌다 */
+  private async linkedItemsIn(tx: Transaction, itemIds: string[]): Promise<string[]> {
+    const all = new Set(itemIds);
+    const seenGroups = new Set<string>();
+    let frontier = [...all];
+    while (frontier.length > 0) {
+      const groups = (
+        await tx
+          .selectDistinct({ id: stockMoves.groupId })
+          .from(stockMoves)
+          .where(and(inArray(stockMoves.itemId, frontier), isNotNull(stockMoves.groupId)))
+      )
+        .map((g) => g.id!)
+        .filter((id) => !seenGroups.has(id));
+      if (groups.length === 0) break;
+      for (const g of groups) seenGroups.add(g);
+      const linked = await tx
+        .selectDistinct({ id: stockMoves.itemId })
+        .from(stockMoves)
+        .where(inArray(stockMoves.groupId, groups));
+      frontier = linked.map((l) => l.id).filter((id) => !all.has(id));
+      for (const id of frontier) all.add(id);
+    }
+    return [...all];
+  }
+
+  /** 기준일까지의 재공품: 작업지시에 쌓인 자재·가공비 − 생산입고가 가져간 금액 */
+  async wipValueIn(tx: Transaction, asOf: string, groupId?: string): Promise<number> {
+    const [row] = await tx
+      .select({
+        value: sql<string>`coalesce(sum(-${stockMoves.amount} + case when ${stockMoves.costing} = 'derived' then ${stockMoves.directCost} + ${stockMoves.allocatedCost} else 0 end), 0)`,
+      })
+      .from(stockMoves)
+      .where(
+        and(
+          isNotNull(stockMoves.groupId),
+          groupId ? eq(stockMoves.groupId, groupId) : undefined,
+          lte(stockMoves.moveDate, asOf),
+        ),
+      );
+    return Number(row?.value ?? 0);
   }
 
   private async shortageError(
@@ -485,6 +570,12 @@ export class InventoryService {
       for (const r of values) {
         const id = r.accountId ?? byCode.get(ITEM_KIND_ACCOUNTS[r.kind].purchase)?.id;
         if (id) stockValue.set(id, (stockValue.get(id) ?? 0) + Number(r.value));
+      }
+      // 재공품: 작업지시에 남은 금액
+      const wipAccount = byCode.get(WIP_CODE);
+      if (wipAccount) {
+        const wip = await this.wipValueIn(tx, asOf);
+        stockValue.set(wipAccount.id, (stockValue.get(wipAccount.id) ?? 0) + wip);
       }
       const ids = [
         ...new Set([

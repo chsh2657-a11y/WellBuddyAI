@@ -1,4 +1,10 @@
-import { ITEM_KINDS, PRODUCTION_PLAN_STATUSES, QuantitySchema } from '@wellbuddy/shared';
+import {
+  ITEM_KINDS,
+  PRODUCTION_PLAN_STATUSES,
+  QuantitySchema,
+  TRADE_DOC_KINDS,
+  WORK_ORDER_STATUSES,
+} from '@wellbuddy/shared';
 import { z } from 'zod';
 
 /** 화면에 보여줄 품목 요약 */
@@ -153,4 +159,75 @@ export const MrpResultSchema = z.object({
       supplier: z.object({ id: z.uuid(), name: z.string() }).nullable(),
     }),
   ),
+});
+
+// ── 작업지시·자재출고·생산입고 ────────────────────────────
+
+export const WorkOrderListQuerySchema = z.object({
+  status: z.enum(WORK_ORDER_STATUSES).optional(),
+  from: IsoDateQuery,
+  to: IsoDateQuery,
+});
+
+const WorkOrderHeader = {
+  id: z.uuid(),
+  woNo: z.string(),
+  qty: z.number(),
+  startDate: z.string(),
+  dueDate: z.string().nullable(),
+  status: z.enum(WORK_ORDER_STATUSES),
+  statusLabel: z.string(),
+  memo: z.string().nullable(),
+  item: ProductionItemSchema,
+  /** 생산입고 누계 */
+  receivedQty: z.number(),
+  /** 남은 재공품 금액 */
+  wip: z.number(),
+};
+
+export const WorkOrderListRowSchema = z.object({
+  ...WorkOrderHeader,
+  partnerName: z.string().nullable(),
+});
+
+export const WorkOrderSchema = z.object({
+  ...WorkOrderHeader,
+  warehouse: z.object({ id: z.uuid(), name: z.string() }),
+  materialWarehouse: z.object({ id: z.uuid(), name: z.string() }),
+  plan: z.object({ id: z.uuid(), planDate: z.string() }).nullable(),
+  /** 외주처(외주 가공 지시) */
+  partner: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  completedAt: z.string().nullable(),
+  materials: z.array(
+    z.object({
+      item: ProductionItemSchema,
+      /** LOT·시리얼 관리 자재(자재출고에서 LOT 을 지정해야 한다) */
+      trackLot: z.boolean(),
+      requiredQty: z.number(),
+      /** 출고·소모 누계 */
+      issuedQty: z.number(),
+      remainingQty: z.number(),
+      bomQty: z.number(),
+      bomBaseQty: z.number(),
+      lossRate: z.number(),
+    }),
+  ),
+  docs: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(TRADE_DOC_KINDS),
+      kindLabel: z.string(),
+      docNo: z.string(),
+      docDate: z.string(),
+      status: z.string(),
+      /** 생산입고 수량(자재출고는 null) */
+      receiptQty: z.number().nullable(),
+      costEntry: z.object({ id: z.uuid(), number: z.string(), status: z.string() }).nullable(),
+    }),
+  ),
+});
+
+export const WorkOrderDocResultSchema = z.object({
+  doc: z.object({ id: z.uuid(), kind: z.enum(TRADE_DOC_KINDS), docNo: z.string() }),
+  workOrder: WorkOrderSchema,
 });

@@ -153,9 +153,13 @@ export function DocDetail({ id }: { id: string }) {
         <CardContent className="grid gap-4 text-sm">
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <dt className="text-muted-foreground">앞 문서</dt>
+              <dt className="text-muted-foreground">{d.workOrder ? '작업지시' : '앞 문서'}</dt>
               <dd>
-                {d.sourceDoc ? (
+                {d.workOrder ? (
+                  <Link className="underline" href={`/production/work-orders/${d.workOrder.id}`}>
+                    {d.workOrder.woNo}
+                  </Link>
+                ) : d.sourceDoc ? (
                   <Link className="underline" href={`/sales/docs/${d.sourceDoc.id}`}>
                     {TRADE_DOC_KIND_LABELS[d.sourceDoc.kind]} {d.sourceDoc.docNo}
                   </Link>

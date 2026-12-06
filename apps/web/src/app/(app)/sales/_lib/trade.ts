@@ -46,6 +46,8 @@ export interface TradeDoc extends TradeDocSummary {
   partnerBizRegNo: string | null;
   toWarehouseName: string | null;
   sourceDoc: { id: string; kind: TradeDocKind; docNo: string } | null;
+  /** 자재출고·생산입고의 작업지시 */
+  workOrder: { id: string; woNo: string } | null;
   createdByName: string | null;
   cancelReason: string | null;
   cancelledAt: string | null;

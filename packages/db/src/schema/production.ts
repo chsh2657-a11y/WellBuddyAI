@@ -7,14 +7,16 @@ import {
   numeric,
   pgTable,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createdAt, id, updatedAt } from './_columns.js';
+import { createdAt, id, quantity, updatedAt } from './_columns.js';
 import { tenantIsolationPolicy } from './_rls.js';
 import { users } from './auth.js';
 import { companies } from './companies.js';
-import { items, quantity, tradeDocLines } from './sales.js';
+import { partners } from './accounting-master.js';
+import { items, tradeDocLines, warehouses } from './sales.js';
 
 const companyRef = () =>
   uuid()
@@ -99,6 +101,76 @@ export const productionPlans = pgTable(
     index('production_plans_source_idx').on(t.sourceLineId),
     check('production_plans_qty_ck', sql`qty > 0`),
     check('production_plans_status_ck', sql`status in ('open', 'closed')`),
+    tenantIsolationPolicy(),
+  ],
+);
+
+/**
+ * 작업지시(P4-04): 품목·수량·기간, 완성품 창고·자재 창고. 만들 때 BOM 1단계를 자재 목록으로 남긴다.
+ * 자재출고·생산입고 문서(trade_docs.work_order_id)와 재고 이동(stock_moves.group_id)이 이 지시에 묶인다.
+ */
+export const workOrders = pgTable(
+  'work_orders',
+  {
+    id: id(),
+    companyId: companyRef(),
+    /** WO-일자-순번 */
+    woNo: text().notNull(),
+    itemId: uuid()
+      .notNull()
+      .references(() => items.id, { onDelete: 'restrict' }),
+    qty: quantity().notNull(),
+    startDate: date().notNull(),
+    dueDate: date(),
+    warehouseId: uuid()
+      .notNull()
+      .references(() => warehouses.id, { onDelete: 'restrict' }),
+    materialWarehouseId: uuid()
+      .notNull()
+      .references(() => warehouses.id, { onDelete: 'restrict' }),
+    planId: uuid().references(() => productionPlans.id, { onDelete: 'set null' }),
+    /** 외주처(P4-06): 있으면 외주 가공 지시 */
+    partnerId: uuid().references(() => partners.id, { onDelete: 'restrict' }),
+    /** open: 진행 중, completed: 완료(마지막 생산입고가 남은 재공품을 모두 가져간다), cancelled: 취소 */
+    status: text().$type<'open' | 'completed' | 'cancelled'>().notNull().default('open'),
+    completedAt: timestamp({ withTimezone: true }),
+    memo: text(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('work_orders_company_no_uq').on(t.companyId, t.woNo),
+    index('work_orders_company_date_idx').on(t.companyId, t.startDate),
+    index('work_orders_plan_idx').on(t.planId),
+    check('work_orders_qty_ck', sql`qty > 0`),
+    check('work_orders_status_ck', sql`status in ('open', 'completed', 'cancelled')`),
+    tenantIsolationPolicy(),
+  ],
+);
+
+/** 작업지시 자재(BOM 1단계 스냅샷): 지시 수량에 대한 소요량(로스율 포함) */
+export const workOrderMaterials = pgTable(
+  'work_order_materials',
+  {
+    id: id(),
+    companyId: companyRef(),
+    workOrderId: uuid()
+      .notNull()
+      .references(() => workOrders.id, { onDelete: 'cascade' }),
+    lineNo: integer().notNull(),
+    itemId: uuid()
+      .notNull()
+      .references(() => items.id, { onDelete: 'restrict' }),
+    requiredQty: quantity().notNull(),
+    /** BOM 에 적힌 부품 수량·기준 수량·로스율(전개 근거) */
+    bomQty: quantity().notNull(),
+    bomBaseQty: quantity().notNull(),
+    lossRate: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex('work_order_materials_uq').on(t.workOrderId, t.itemId),
+    check('work_order_materials_qty_ck', sql`required_qty > 0`),
     tenantIsolationPolicy(),
   ],
 );

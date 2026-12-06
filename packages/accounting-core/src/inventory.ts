@@ -5,6 +5,8 @@ import { assertWon, MoneyError } from './money.js';
  * - 수량은 소수 셋째 자리까지라 1/1000 정수(milli)로 바꿔 계산한다(부동소수 오차 없음).
  * - 원가는 품목별로 회사 전체(모든 창고)를 하나로 보고 이동평균한다. 창고 이동은 원가를 바꾸지 않는다.
  * - 같은 날에는 들어온 것을 먼저 처리한다(같은 날 입고 뒤 출고를 나중에 입력해도 재고 부족이 아니다).
+ * - 생산(P4): 작업지시 묶음 안의 자재 출고 금액은 재공품으로 쌓이고, 생산입고(derived)가 재공품에서 몫을 가져간다.
+ *   같은 날에는 [묶음 밖 입고] → [생산 문서들(문서 순서, 문서 안에서는 자재 출고 → 생산입고)] → [묶음 밖 출고] 순서다.
  */
 
 /** 수량 → 1/1000 정수 */
@@ -41,10 +43,22 @@ export function lineSupply(qty: number, unitPrice: number): number {
 /**
  * 원가 방식
  * - fixed: 금액이 정해진 이동(입고·구매·구매반품·기초재고). amount 를 그대로 쓴다.
- * - average: 이동평균 단가로 금액을 정하는 이동(출고·판매·판매반품·재고조정).
+ * - average: 이동평균 단가로 금액을 정하는 이동(출고·판매·판매반품·재고조정, 자재 출고·소모).
  * - none: 금액이 없는 이동(창고 간 이동). 품목 원가에 영향이 없다.
+ * - derived: 생산입고. 작업지시 재공품의 몫 + addedCost(외주가공비·배부 가공비).
  */
-export type Costing = 'fixed' | 'average' | 'none';
+export type Costing = 'fixed' | 'average' | 'none' | 'derived';
+
+/** 생산 묶음(작업지시) */
+export interface StockGroup {
+  id: string;
+  /** 지시 수량 */
+  qty: number;
+  /** 완료한 작업지시: 마지막 생산입고가 남은 재공품을 모두 가져간다 */
+  closed: boolean;
+  /** 지시 수량 전체에 드는 자재별 소요량(BOM). 재공품이 몇 개 분량인지 셀 때 쓴다 */
+  materials?: ReadonlyMap<string, number>;
+}
 
 export interface StockMove {
   id: string;
@@ -60,6 +74,12 @@ export interface StockMove {
   /** fixed 일 때 금액(들어오면 +, 나가면 -) */
   amount?: number;
   lotNo?: string | null;
+  /** 생산 묶음(작업지시) */
+  group?: StockGroup | null;
+  /** 이동이 속한 문서(묶음 이동은 문서 단위로 처리 순서를 정한다) */
+  docId?: string;
+  /** derived 일 때 재공품 몫에 더하는 원가 */
+  addedCost?: number;
 }
 
 export interface CostResult {
@@ -67,13 +87,35 @@ export interface CostResult {
   amounts: Map<string, number>;
   /** 품목별 기말 수량·금액 */
   balances: Map<string, { qty: number; value: number }>;
+  /** 작업지시별 남은 재공품 금액 */
+  groups: Map<string, number>;
 }
 
-/** 처리 순서: 날짜 → 같은 날은 들어온 것 먼저 → 입력 순서 */
-export function sortMoves<T extends Pick<StockMove, 'date' | 'seq' | 'qty'>>(moves: T[]): T[] {
+type Sortable = Pick<StockMove, 'date' | 'seq' | 'qty'> & {
+  group?: { id: string } | null;
+  docId?: string;
+};
+
+/**
+ * 처리 순서: 날짜 → 같은 날은 [묶음 밖 입고] → [생산 문서(문서 순서, 문서 안은 출고 먼저)] → [묶음 밖 출고] → 입력 순서
+ */
+export function sortMoves<T extends Sortable>(moves: T[]): T[] {
+  // 생산 문서의 순서: 문서 안 가장 먼저 넣은 이동
+  const docFirst = new Map<string, number>();
+  for (const m of moves) {
+    if (!m.group || !m.docId) continue;
+    const v = docFirst.get(m.docId);
+    if (v === undefined || m.seq < v) docFirst.set(m.docId, m.seq);
+  }
+  const phase = (m: T) => (m.group ? 1 : m.qty > 0 ? 0 : 2);
+  const docOrder = (m: T) => (m.group ? (m.docId ? docFirst.get(m.docId)! : m.seq) : 0);
   return [...moves].sort(
     (a, b) =>
-      a.date.localeCompare(b.date) || Number(b.qty > 0) - Number(a.qty > 0) || a.seq - b.seq,
+      a.date.localeCompare(b.date) ||
+      phase(a) - phase(b) ||
+      docOrder(a) - docOrder(b) ||
+      (a.group ? Number(a.qty > 0) - Number(b.qty > 0) : 0) ||
+      a.seq - b.seq,
   );
 }
 
@@ -84,12 +126,37 @@ export function costMoves(moves: StockMove[]): CostResult {
     string,
     { qty: number; value: number; lastUnit: [number, number] | null }
   >();
-  for (const move of sortMoves(moves)) {
+  /** 작업지시별 재공품 금액, 지금까지 생산입고한 수량, 자재별 출고·소모 수량(milli) */
+  const pools = new Map<
+    string,
+    { value: number; received: number; consumed: Map<string, number> }
+  >();
+  const sorted = sortMoves(moves);
+  // 완료한 작업지시의 마지막 생산입고
+  const lastDerived = new Map<string, string>();
+  for (const move of sorted) {
+    if (move.costing === 'derived' && move.group?.closed) lastDerived.set(move.group.id, move.id);
+  }
+  for (const move of sorted) {
     const s = state.get(move.itemId) ?? { qty: 0, value: 0, lastUnit: null };
     const m = toMilli(move.qty);
+    const group = move.group ?? null;
+    const pool = group
+      ? (pools.get(group.id) ?? { value: 0, received: 0, consumed: new Map<string, number>() })
+      : null;
     let amount = 0;
     if (move.costing === 'none') {
       amount = 0;
+    } else if (move.costing === 'derived') {
+      // 생산입고: 재공품 × 입고 수량 ÷ 재공품이 감당하는 수량(다 채우거나 완료한 지시의 마지막 입고는 전부)
+      if (!group || !pool) throw new MoneyError('생산입고는 작업지시에 묶여 있어야 합니다.');
+      if (m <= 0) throw new MoneyError('생산입고 수량은 0보다 커야 합니다.');
+      const covered = Math.min(coverage(group, pool), toMilli(group.qty) - pool.received);
+      const takeAll = lastDerived.get(group.id) === move.id || m >= covered;
+      const share = takeAll ? pool.value : mulDivRound(m, pool.value, covered);
+      amount = share + assertWon(move.addedCost ?? 0);
+      pool.value -= share;
+      pool.received += m;
     } else if (move.costing === 'fixed') {
       amount = move.amount ?? 0;
       assertWon(amount);
@@ -108,12 +175,42 @@ export function costMoves(moves: StockMove[]): CostResult {
       s.value += amount;
       if (s.qty > 0) s.lastUnit = [s.value, s.qty];
     }
+    // 묶음 안 자재 출고(소모)는 재공품으로 쌓인다(되돌리면 줄어든다)
+    if (pool && move.costing !== 'derived' && move.costing !== 'none') {
+      pool.value -= amount;
+      pool.consumed.set(move.itemId, (pool.consumed.get(move.itemId) ?? 0) - m);
+    }
+    if (group && pool) pools.set(group.id, pool);
     amounts.set(move.id, amount);
     state.set(move.itemId, s);
   }
   const balances = new Map<string, { qty: number; value: number }>();
   for (const [itemId, s] of state) balances.set(itemId, { qty: fromMilli(s.qty), value: s.value });
-  return { amounts, balances };
+  const groups = new Map<string, number>();
+  for (const [id, p] of pools) groups.set(id, p.value);
+  return { amounts, balances, groups };
+}
+
+/**
+ * 재공품이 감당하는 수량(milli): 자재별로 (출고·소모 수량 ÷ 소요량 × 지시 수량)의 최솟값 − 이미 입고한 수량.
+ * - 미리 다 꺼냈으면 남은 지시 수량 전부, 생산입고 때 그만큼만 자동 소모했으면 이번 입고 수량이 된다.
+ * - 자재 목록이 없으면 남은 지시 수량으로 본다.
+ */
+function coverage(
+  group: StockGroup,
+  pool: { received: number; consumed: Map<string, number> },
+): number {
+  const planned = toMilli(group.qty);
+  if (!group.materials || group.materials.size === 0) return planned - pool.received;
+  let units = Number.POSITIVE_INFINITY;
+  for (const [itemId, required] of group.materials) {
+    const req = toMilli(required);
+    if (req <= 0) continue;
+    const used = Math.max(0, pool.consumed.get(itemId) ?? 0);
+    units = Math.min(units, Number((BigInt(used) * BigInt(planned)) / BigInt(req)));
+  }
+  if (!Number.isFinite(units)) return planned - pool.received;
+  return units - pool.received;
 }
 
 export interface Shortage {

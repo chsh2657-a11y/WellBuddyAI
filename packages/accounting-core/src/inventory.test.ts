@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MoneyError } from './money.js';
 import {
   costMoves,
   lineSupply,
@@ -201,5 +202,151 @@ describe('시리얼 중복', () => {
         move('2026-10-02', 1, 'none', undefined, { lotNo: 'SN1', warehouseId: 'W2' }),
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('생산 묶음(작업지시) 원가', () => {
+  const wo = (id: string, qty: number, closed = false) => ({ id, qty, closed });
+  const at = (
+    itemId: string,
+    date: string,
+    qty: number,
+    costing: StockMove['costing'],
+    extra: Partial<StockMove> = {},
+  ) => move(date, qty, costing, extra.amount, { itemId, ...extra });
+
+  it('자재 출고는 재공품이 되고, 생산입고는 남은 지시 수량에 비례해 가져간다(다 채우면 전부)', () => {
+    const g = wo('WO1', 4);
+    const buy = at('M', '2026-11-01', 10, 'fixed', { amount: 10_000 });
+    const issue = at('M', '2026-11-02', -6, 'average', { group: g, docId: 'I1' });
+    const r1 = at('P', '2026-11-03', 1, 'derived', { group: g, docId: 'R1' });
+    const r2 = at('P', '2026-11-04', 3, 'derived', { group: g, docId: 'R2' });
+    const { amounts, balances, groups } = costMoves([buy, issue, r1, r2]);
+    expect(amounts.get(issue.id)).toBe(-6000);
+    // 6,000 × 1 ÷ 4
+    expect(amounts.get(r1.id)).toBe(1500);
+    // 남은 3 을 다 채움 → 남은 재공품 4,500 전부
+    expect(amounts.get(r2.id)).toBe(4500);
+    expect(balances.get('P')).toEqual({ qty: 4, value: 6000 });
+    expect(groups.get('WO1')).toBe(0);
+  });
+
+  it('덜 만들고 완료한 지시는 마지막 입고가 재공품을 모두 가져가고, 진행 중이면 재공품이 남는다', () => {
+    const run = (closed: boolean) => {
+      const g = wo('WO1', 10, closed);
+      const buy = at('M', '2026-11-01', 10, 'fixed', { amount: 10_000 });
+      const issue = at('M', '2026-11-02', -10, 'average', { group: g, docId: 'I1' });
+      const r1 = at('P', '2026-11-03', 6, 'derived', { group: g, docId: 'R1' });
+      return { r: costMoves([buy, issue, r1]), r1 };
+    };
+    const open = run(false);
+    expect(open.r.amounts.get(open.r1.id)).toBe(6000);
+    expect(open.r.groups.get('WO1')).toBe(4000);
+    const closed = run(true);
+    expect(closed.r.amounts.get(closed.r1.id)).toBe(10_000);
+    expect(closed.r.groups.get('WO1')).toBe(0);
+  });
+
+  it('자동 소모(입고 때 그만큼만 자재를 씀)는 이번 입고가 재공품을 모두 가져간다', () => {
+    // 4대 지시, 자재 A 8개(대당 2): 2대 입고 때 A 4개만 소모
+    const g = { ...wo('WO1', 4), materials: new Map([['A', 8]]) };
+    const buy = at('A', '2026-11-01', 8, 'fixed', { amount: 8000 });
+    const use1 = at('A', '2026-11-02', -4, 'average', { group: g, docId: 'R1' });
+    const r1 = at('P', '2026-11-02', 2, 'derived', { group: g, docId: 'R1' });
+    const use2 = at('A', '2026-11-03', -4, 'average', { group: g, docId: 'R2' });
+    const r2 = at('P', '2026-11-03', 2, 'derived', { group: g, docId: 'R2' });
+    const { amounts, groups } = costMoves([buy, use1, r1, use2, r2]);
+    expect(amounts.get(r1.id)).toBe(4000);
+    expect(amounts.get(r2.id)).toBe(4000);
+    expect(groups.get('WO1')).toBe(0);
+  });
+
+  it('자재를 절반만 미리 꺼냈으면 그 분량(5대)에 비례해 가져간다', () => {
+    // 10대 지시, 자재 A 20개·B 40개: A 10개·B 20개(5대분)를 꺼낸 뒤 3대 입고
+    const g = {
+      ...wo('WO1', 10),
+      materials: new Map([
+        ['A', 20],
+        ['B', 40],
+      ]),
+    };
+    const buyA = at('A', '2026-11-01', 20, 'fixed', { amount: 20_000 });
+    const buyB = at('B', '2026-11-01', 40, 'fixed', { amount: 4000 });
+    const useA = at('A', '2026-11-02', -10, 'average', { group: g, docId: 'I1' });
+    const useB = at('B', '2026-11-02', -20, 'average', { group: g, docId: 'I1' });
+    const r1 = at('P', '2026-11-03', 3, 'derived', { group: g, docId: 'R1' });
+    const { amounts, groups } = costMoves([buyA, buyB, useA, useB, r1]);
+    // 재공품 12,000(5대분) × 3 ÷ 5
+    expect(amounts.get(r1.id)).toBe(7200);
+    expect(groups.get('WO1')).toBe(4800);
+  });
+
+  it('생산입고에 외주가공비·배부 가공비를 더한다', () => {
+    const g = wo('WO1', 2);
+    const buy = at('M', '2026-11-01', 2, 'fixed', { amount: 3000 });
+    const use = at('M', '2026-11-02', -2, 'average', { group: g, docId: 'R1' });
+    const made = at('P', '2026-11-02', 2, 'derived', { group: g, docId: 'R1', addedCost: 1200 });
+    expect(costMoves([buy, use, made]).amounts.get(made.id)).toBe(4200);
+  });
+
+  it('같은 날 3단계: 매입 → 반제품 생산 → 완제품 생산 → 판매를 입력 순서와 관계없이 처리', () => {
+    const semi = wo('WO-S', 2);
+    const final = wo('WO-F', 1);
+    // 판매를 가장 먼저, 원재료 매입을 가장 나중에 입력해도
+    const sale = at('F', '2026-11-05', -1, 'average', { seq: 1 });
+    const useM = at('M', '2026-11-05', -10, 'average', { seq: 2, group: semi, docId: 'RS' });
+    const makeS = at('S', '2026-11-05', 2, 'derived', {
+      seq: 3,
+      group: semi,
+      docId: 'RS',
+      addedCost: 1000,
+    });
+    const useS = at('S', '2026-11-05', -2, 'average', { seq: 4, group: final, docId: 'RF' });
+    const makeF = at('F', '2026-11-05', 1, 'derived', { seq: 5, group: final, docId: 'RF' });
+    const buy = at('M', '2026-11-05', 10, 'fixed', { seq: 6, amount: 5000 });
+    const moves = [sale, useM, makeS, useS, makeF, buy];
+    expect(sortMoves(moves).map((m) => m.id)).toEqual(
+      [buy, useM, makeS, useS, makeF, sale].map((m) => m.id),
+    );
+    const { amounts } = costMoves(moves);
+    expect(amounts.get(useM.id)).toBe(-5000);
+    expect(amounts.get(makeS.id)).toBe(6000);
+    expect(amounts.get(useS.id)).toBe(-6000);
+    expect(amounts.get(makeF.id)).toBe(6000);
+    expect(amounts.get(sale.id)).toBe(-6000);
+    expect(stockShortages(moves)).toEqual([]);
+  });
+
+  it('원재료 단가가 바뀌면 반제품 → 완제품 → 매출원가까지 다시 계산된다', () => {
+    const run = (price: number) => {
+      const semi = wo('WO-S', 1);
+      const final = wo('WO-F', 1);
+      const buy = at('M', '2026-11-01', 4, 'fixed', { amount: 4 * price });
+      const useM = at('M', '2026-11-02', -4, 'average', { group: semi, docId: 'RS' });
+      const makeS = at('S', '2026-11-02', 1, 'derived', { group: semi, docId: 'RS' });
+      const useS = at('S', '2026-11-03', -1, 'average', { group: final, docId: 'RF' });
+      const makeF = at('F', '2026-11-03', 1, 'derived', { group: final, docId: 'RF' });
+      const sale = at('F', '2026-11-04', -1, 'average');
+      return costMoves([buy, useM, makeS, useS, makeF, sale]).amounts.get(sale.id);
+    };
+    expect(run(1000)).toBe(-4000);
+    expect(run(1250)).toBe(-5000);
+  });
+
+  it('같은 날 상위 지시를 먼저 입력하면 반제품이 모자란다(문서 순서대로 처리)', () => {
+    const semi = wo('WO-S', 1);
+    const final = wo('WO-F', 1);
+    const buy = at('M', '2026-11-05', 1, 'fixed', { seq: 1, amount: 1000 });
+    const useS = at('S', '2026-11-05', -1, 'average', { seq: 2, group: final, docId: 'RF' });
+    const makeF = at('F', '2026-11-05', 1, 'derived', { seq: 3, group: final, docId: 'RF' });
+    const useM = at('M', '2026-11-05', -1, 'average', { seq: 4, group: semi, docId: 'RS' });
+    const makeS = at('S', '2026-11-05', 1, 'derived', { seq: 5, group: semi, docId: 'RS' });
+    expect(stockShortages([buy, useS, makeF, useM, makeS])).toMatchObject([
+      { itemId: 'S', date: '2026-11-05', short: 1 },
+    ]);
+  });
+
+  it('생산입고는 작업지시 묶음이 있어야 한다', () => {
+    expect(() => costMoves([at('P', '2026-11-01', 1, 'derived')])).toThrow(MoneyError);
   });
 });

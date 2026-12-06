@@ -166,6 +166,7 @@ export type PartnerPriceInput = z.infer<typeof PartnerPriceInputSchema>;
 /**
  * 거래 문서 종류. 판매: 견적서 → 주문서 → 출고 → 판매(→ 판매반품), 구매: 발주서 → 입고 → 구매(→ 구매반품).
  * 창고 이동·재고 조정·기초재고는 재고만 움직인다.
+ * 자재출고·생산입고(P4)는 작업지시에서만 만든다.
  */
 export const TRADE_DOC_KINDS = [
   'quote',
@@ -180,6 +181,8 @@ export const TRADE_DOC_KINDS = [
   'transfer',
   'adjustment',
   'opening',
+  'production_issue',
+  'production_receipt',
 ] as const;
 export type TradeDocKind = (typeof TRADE_DOC_KINDS)[number];
 
@@ -196,6 +199,8 @@ export const TRADE_DOC_KIND_LABELS: Record<TradeDocKind, string> = {
   transfer: '창고이동',
   adjustment: '재고조정',
   opening: '기초재고',
+  production_issue: '자재출고',
+  production_receipt: '생산입고',
 };
 
 /** 문서번호 접두어(예: PO-20261108-001) */
@@ -212,6 +217,8 @@ export const TRADE_DOC_PREFIXES: Record<TradeDocKind, string> = {
   transfer: 'TR',
   adjustment: 'AD',
   opening: 'OB',
+  production_issue: 'MI',
+  production_receipt: 'MR',
 };
 
 export const SALES_DOC_KINDS = [
@@ -231,6 +238,11 @@ export const STOCK_DOC_KINDS = [
   'transfer',
   'adjustment',
   'opening',
+] as const satisfies TradeDocKind[];
+/** 작업지시의 자재출고·생산입고(P4) */
+export const PRODUCTION_DOC_KINDS = [
+  'production_issue',
+  'production_receipt',
 ] as const satisfies TradeDocKind[];
 
 /** 재고·전표에 반영하지 않고 남은 수량만 관리하는 문서(견적·주문·발주) */

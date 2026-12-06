@@ -71,3 +71,71 @@ export const ProductionPlanUpdateSchema = ProductionPlanFields.omit({ itemId: tr
   .extend({ status: z.enum(PRODUCTION_PLAN_STATUSES) })
   .partial();
 export type ProductionPlanUpdateInput = z.infer<typeof ProductionPlanUpdateSchema>;
+
+// ── 작업지시(P4-04)·자재출고·생산입고(P4-05) ─────────────
+
+export const WORK_ORDER_STATUSES = ['open', 'completed', 'cancelled'] as const;
+export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
+export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
+  open: '진행 중',
+  completed: '완료',
+  cancelled: '취소',
+};
+
+const optionalUuid = z.preprocess(emptyToNull, z.uuid().nullish());
+
+/** 기본값이 없는 작업지시 필드(수정은 보낸 필드만 바꾼다) */
+const WorkOrderFields = z.object({
+  /** 만들 품목(BOM 이 있어야 한다) */
+  itemId: z.uuid({ error: '품목을 선택해 주세요.' }),
+  qty: QuantitySchema,
+  startDate: IsoDateSchema,
+  dueDate: z.preprocess(emptyToNull, IsoDateSchema.nullish()),
+  /** 완성품을 넣을 창고(비우면 기본 창고) */
+  warehouseId: optionalUuid,
+  /** 자재를 꺼낼 창고(비우면 기본 창고) */
+  materialWarehouseId: optionalUuid,
+  /** 이 지시를 낳은 생산계획 */
+  planId: optionalUuid,
+  memo: optionalText(500),
+});
+
+export const WorkOrderInputSchema = WorkOrderFields;
+export type WorkOrderInput = z.infer<typeof WorkOrderInputSchema>;
+
+export const WorkOrderUpdateSchema = WorkOrderFields.omit({ itemId: true, planId: true }).partial();
+export type WorkOrderUpdateInput = z.infer<typeof WorkOrderUpdateSchema>;
+
+/** 자재출고: 줄을 비우면 남은 소요량을 모두 꺼낸다 */
+export const WorkOrderIssueSchema = z.object({
+  docDate: IsoDateSchema,
+  /** 꺼낼 창고(비우면 작업지시의 자재 창고) */
+  warehouseId: optionalUuid,
+  memo: optionalText(500),
+  lines: z
+    .array(
+      z.object({
+        itemId: z.uuid({ error: '자재를 선택해 주세요.' }),
+        qty: QuantitySchema,
+        lotNo: optionalText(50),
+      }),
+    )
+    .max(200)
+    .optional(),
+});
+export type WorkOrderIssueInput = z.infer<typeof WorkOrderIssueSchema>;
+
+/** 생산입고: 완성 수량을 넣고, 자재는 BOM 기준으로 자동 소모(출고한 만큼은 빼고) */
+export const WorkOrderReceiptSchema = z.object({
+  docDate: IsoDateSchema,
+  qty: QuantitySchema,
+  /** 넣을 창고(비우면 작업지시의 완성품 창고) */
+  warehouseId: optionalUuid,
+  lotNo: optionalText(50),
+  /** BOM 기준 자재 자동 소모(기본 켬) */
+  backflush: z.boolean().default(true),
+  /** 이 입고로 작업지시를 완료한다(남은 재공품을 모두 이 입고에 넣는다) */
+  complete: z.boolean().default(false),
+  memo: optionalText(500),
+});
+export type WorkOrderReceiptInput = z.infer<typeof WorkOrderReceiptSchema>;
