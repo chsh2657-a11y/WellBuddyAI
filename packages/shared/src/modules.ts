@@ -9,7 +9,7 @@ export const MODULES = [
   { key: 'accounting', label: '회계', phase: 'P1', available: true, required: false },
   { key: 'evidence', label: '증빙·자동분개', phase: 'P2', available: true, required: false },
   { key: 'sales', label: '영업·구매·재고', phase: 'P3', available: true, required: false },
-  { key: 'production', label: '생산', phase: 'P4', available: false, required: false },
+  { key: 'production', label: '생산', phase: 'P4', available: true, required: false },
   { key: 'approval', label: '전자결재', phase: 'P5', available: false, required: false },
   { key: 'hr', label: '인사·그룹웨어', phase: 'P5', available: false, required: false },
   { key: 'attendance', label: '근태', phase: 'P6', available: false, required: false },

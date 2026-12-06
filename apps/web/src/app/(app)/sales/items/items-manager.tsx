@@ -12,6 +12,7 @@ import {
 } from '@wellbuddy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Search, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -42,7 +43,7 @@ import {
 } from '@/components/ui/table';
 import { WonInput } from '@/components/won-input';
 import { ApiError, apiFetch } from '@/lib/api';
-import { can, useSession } from '@/lib/session';
+import { can, moduleVisible, useSession } from '@/lib/session';
 
 export interface Item {
   id: string;
@@ -248,6 +249,7 @@ function ItemDialog({ item, onClose }: { item: Item | 'new' | null; onClose: () 
   const { errors } = form.formState;
   const kind = (useWatch({ control: form.control, name: 'kind' }) ?? 'goods') as ItemKind;
   const stock = kind !== 'service';
+  const { data: session } = useSession();
 
   // 계정 선택(회계 조회 권한이 없으면 숨기고 구분별 기본 계정을 쓴다)
   const accounts = useQuery({
@@ -429,6 +431,14 @@ function ItemDialog({ item, onClose }: { item: Item | 'new' | null; onClose: () 
             {stock ? toggle('trackSerial', '시리얼 관리') : null}
             {toggle('isActive', '사용')}
           </div>
+          {existing && stock && moduleVisible(session, 'production') ? (
+            <Link
+              href={`/production/boms/${existing.id}`}
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              BOM(자재명세서) 보기
+            </Link>
+          ) : null}
           <DialogFooter className="sm:justify-between">
             {existing ? (
               <Button

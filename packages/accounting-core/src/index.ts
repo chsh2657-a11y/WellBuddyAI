@@ -8,6 +8,7 @@ export * from './journal.js';
 export * from './money.js';
 export * from './notes.js';
 export * from './periods.js';
+export * from './production.js';
 export * from './statements.js';
 export * from './templates.js';
 export * from './vat.js';

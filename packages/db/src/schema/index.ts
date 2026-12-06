@@ -8,6 +8,7 @@ export * from './evidence.js';
 export * from './fx.js';
 export * from './journal.js';
 export * from './notes.js';
+export * from './production.js';
 export * from './system.js';
 export * from './auto-journal.js';
 export * from './sales.js';

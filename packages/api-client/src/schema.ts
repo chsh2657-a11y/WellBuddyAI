@@ -2468,6 +2468,70 @@ export interface paths {
     patch: operations['SalesCrmController_updateActivity'];
     trace?: never;
   };
+  '/api/production/boms': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['BomsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/boms/{itemId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['BomsController_get'];
+    put: operations['BomsController_save'];
+    post?: never;
+    delete: operations['BomsController_remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/boms/{itemId}/explode': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['BomsController_explode'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/boms/{itemId}/where-used': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['BomsController_whereUsed'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14029,6 +14093,359 @@ export interface operations {
         };
       };
       /** @description 권한 필요: sales (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BomsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description BOM 목록(품목코드 순) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            baseQty: number;
+            lineCount: number;
+            isComponent: boolean;
+            memo: string | null;
+            updatedAt: string;
+          }[];
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BomsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 품목의 BOM(없으면 exists: false) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            exists: boolean;
+            baseQty: number;
+            memo: string | null;
+            updatedAt: string | null;
+            lines: {
+              /** Format: uuid */
+              id: string;
+              component: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              qty: number;
+              lossRate: number;
+              memo: string | null;
+              hasBom: boolean;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BomsController_save: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @default 1 */
+          baseQty?: number;
+          memo?: string | null;
+          lines: {
+            /** Format: uuid */
+            componentItemId: string;
+            qty: number;
+            lossRate?: number | null;
+            memo?: string | null;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description BOM 저장(줄을 통째로 바꾼다). 순환 참조는 409 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            exists: boolean;
+            baseQty: number;
+            memo: string | null;
+            updatedAt: string | null;
+            lines: {
+              /** Format: uuid */
+              id: string;
+              component: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              qty: number;
+              lossRate: number;
+              memo: string | null;
+              hasBom: boolean;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BomsController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BomsController_explode: {
+    parameters: {
+      query?: {
+        qty?: string;
+      };
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 다단계 전개: 생산 수량의 단계별 소요량(로스율 포함, 0.001 단위 올림)과 품목별 합계 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            qty: number;
+            rows: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              level: number;
+              qty: number;
+              lineQty: number;
+              lossRate: number;
+              hasBom: boolean;
+            }[];
+            totals: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              qty: number;
+              hasBom: boolean;
+              level: number;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BomsController_whereUsed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 역전개: 이 품목을 부품으로 쓰는 상위 품목 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            rows: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              level: number;
+              component: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              qty: number;
+              baseQty: number;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (read) */
       403: {
         headers: {
           [name: string]: unknown;
