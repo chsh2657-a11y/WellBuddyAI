@@ -2,7 +2,7 @@
 
 import { ITEM_KIND_LABELS, isStockItem, type ItemKind } from '@wellbuddy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -25,7 +26,7 @@ import { ApiError, apiFetch } from '@/lib/api';
 import { can, useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { formatQty } from '../../../sales/_lib/trade';
-import { BOMS_KEY, type ProductionItem } from '../../_lib/production';
+import { BOMS_KEY, type Process, PROCESSES_KEY, type ProductionItem } from '../../_lib/production';
 
 interface Bom {
   item: ProductionItem;
@@ -125,6 +126,7 @@ export function BomEditor({ itemId }: { itemId: string }) {
       {/* 저장할 때마다 서버 값으로 입력을 새로 시작한다 */}
       <BomForm key={data.updatedAt ?? 'new'} bom={data} />
       {data.exists ? <ExplodePanel bom={data} /> : null}
+      <RoutingPanel itemId={itemId} />
       <WhereUsedPanel itemId={itemId} />
     </div>
   );
@@ -485,6 +487,186 @@ function WhereUsedPanel({ itemId }: { itemId: string }) {
             ))}
           </TableBody>
         </Table>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface Routing {
+  steps: { seq: number; process: Process; memo: string | null }[];
+}
+
+/** 공정 순서(라우팅, P4-07): 작업지시를 만들 때 작업지시 공정으로 복사된다 */
+function RoutingPanel({ itemId }: { itemId: string }) {
+  const routing = useQuery({
+    queryKey: [...PROCESSES_KEY, 'routing', itemId],
+    queryFn: () => apiFetch<Routing>(`/production/routings/${itemId}`),
+  });
+  const processes = useQuery({
+    queryKey: PROCESSES_KEY,
+    queryFn: () => apiFetch<Process[]>('/production/processes'),
+  });
+  if (!routing.data || !processes.data) return null;
+  return (
+    <RoutingForm
+      key={routing.data.steps.map((s) => `${s.process.id}:${s.memo ?? ''}`).join('|')}
+      itemId={itemId}
+      routing={routing.data}
+      processes={processes.data}
+    />
+  );
+}
+
+function RoutingForm({
+  itemId,
+  routing,
+  processes,
+}: {
+  itemId: string;
+  routing: Routing;
+  processes: Process[];
+}) {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const writable = can(session, 'production', 'write');
+  const [rows, setRows] = useState(() =>
+    routing.steps.map((s) => ({ key: ++nextKey, processId: s.process.id, memo: s.memo ?? '' })),
+  );
+  const move = (i: number, d: -1 | 1) =>
+    setRows((list) => {
+      const next = [...list];
+      const [row] = next.splice(i, 1);
+      next.splice(i + d, 0, row!);
+      return next;
+    });
+  const save = useMutation({
+    mutationFn: () =>
+      apiFetch(`/production/routings/${itemId}`, {
+        method: 'PUT',
+        json: {
+          steps: rows
+            .filter((r) => r.processId)
+            .map((r) => ({ processId: r.processId, memo: r.memo })),
+        },
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [...PROCESSES_KEY, 'routing', itemId] });
+      toast.success('공정 순서를 저장했습니다.');
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : '저장하지 못했습니다.'),
+  });
+  const active = processes.filter((p) => p.isActive || rows.some((r) => r.processId === p.id));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">공정 순서</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          {processes.length === 0
+            ? '먼저 생산 > 공정에서 공정을 추가하세요.'
+            : '작업지시를 만들 때 이 순서대로 공정이 들어가고, 공정마다 양품·불량을 기록합니다.'}
+        </p>
+      </CardHeader>
+      <CardContent className="grid gap-3 px-0 pb-4">
+        <Table aria-label="공정 순서">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10 pl-5">#</TableHead>
+              <TableHead className="min-w-48">공정</TableHead>
+              <TableHead className="min-w-48">메모</TableHead>
+              <TableHead className="w-36 pr-5" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r, i) => (
+              <TableRow key={r.key}>
+                <TableCell className="pl-5 text-muted-foreground">{i + 1}</TableCell>
+                <TableCell>
+                  <Select
+                    aria-label={`${i + 1}번째 공정`}
+                    value={r.processId}
+                    disabled={!writable}
+                    onChange={(e) =>
+                      setRows((list) =>
+                        list.map((x) =>
+                          x.key === r.key ? { ...x, processId: e.target.value } : x,
+                        ),
+                      )
+                    }
+                  >
+                    <option value="">공정 선택</option>
+                    {active.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code} {p.name}
+                        {p.kind === 'outsourced' ? ' (외주)' : ''}
+                      </option>
+                    ))}
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Input
+                    aria-label={`${i + 1}번째 공정 메모`}
+                    value={r.memo}
+                    readOnly={!writable}
+                    onChange={(e) =>
+                      setRows((list) =>
+                        list.map((x) => (x.key === r.key ? { ...x, memo: e.target.value } : x)),
+                      )
+                    }
+                  />
+                </TableCell>
+                <TableCell className="pr-5">
+                  {writable ? (
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${i + 1}번째 공정 위로`}
+                        disabled={i === 0}
+                        onClick={() => move(i, -1)}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${i + 1}번째 공정 아래로`}
+                        disabled={i === rows.length - 1}
+                        onClick={() => move(i, 1)}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${i + 1}번째 공정 삭제`}
+                        onClick={() => setRows((list) => list.filter((x) => x.key !== r.key))}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {writable && processes.length > 0 ? (
+          <div className="flex gap-2 px-5">
+            <Button
+              variant="outline"
+              onClick={() =>
+                setRows((list) => [...list, { key: ++nextKey, processId: '', memo: '' }])
+              }
+            >
+              <Plus />
+              공정 추가
+            </Button>
+            <Button className="ml-auto" disabled={save.isPending} onClick={() => save.mutate()}>
+              공정 순서 저장
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

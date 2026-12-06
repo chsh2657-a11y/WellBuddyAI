@@ -1,6 +1,10 @@
-import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  type StepLogInput,
+  StepLogInputSchema,
+  type StepUpdateInput,
+  StepUpdateSchema,
   type WorkOrderInput,
   WorkOrderInputSchema,
   type WorkOrderIssueInput,
@@ -14,6 +18,7 @@ import { z } from 'zod';
 import { RequirePermission } from '../auth/decorators.js';
 import { UuidParam, ZodBody, ZodQuery, ZodResponse } from '../common/zod.js';
 import {
+  BoardRowSchema,
   OutsourcingQuerySchema,
   OutsourcingRowSchema,
   WorkOrderDocResultSchema,
@@ -43,6 +48,15 @@ export class WorkOrdersController {
   })
   outsourcing(@ZodQuery(OutsourcingQuerySchema) query: z.infer<typeof OutsourcingQuerySchema>) {
     return this.workOrders.outsourcing(query);
+  }
+
+  @RequirePermission('production', 'read')
+  @Get('board')
+  @ZodResponse(z.array(BoardRowSchema), {
+    description: '공정 진행 보드: 진행 중인 작업지시의 공정별 양품·불량·상태',
+  })
+  board() {
+    return this.workOrders.board();
   }
 
   @RequirePermission('production', 'write')
@@ -92,6 +106,38 @@ export class WorkOrdersController {
     @ZodBody(WorkOrderReceiptSchema) body: WorkOrderReceiptInput,
   ) {
     return this.workOrders.receipt(id, body);
+  }
+
+  @RequirePermission('production', 'write')
+  @Post(':id/steps/:stepId/logs')
+  @ZodResponse(WorkOrderSchema, {
+    status: 201,
+    description: '공정 실적 등록(양품 누계는 앞 공정 양품 누계를 넘을 수 없다)',
+  })
+  addLog(
+    @UuidParam('id') id: string,
+    @UuidParam('stepId') stepId: string,
+    @ZodBody(StepLogInputSchema) body: StepLogInput,
+  ) {
+    return this.workOrders.addLog(id, stepId, body);
+  }
+
+  @RequirePermission('production', 'write')
+  @Patch(':id/steps/:stepId')
+  @ZodResponse(WorkOrderSchema, { description: '공정 상태 바꾸기(대기·진행·완료)' })
+  updateStep(
+    @UuidParam('id') id: string,
+    @UuidParam('stepId') stepId: string,
+    @ZodBody(StepUpdateSchema) body: StepUpdateInput,
+  ) {
+    return this.workOrders.updateStep(id, stepId, body);
+  }
+
+  @RequirePermission('production', 'write')
+  @Delete(':id/step-logs/:logId')
+  @ZodResponse(WorkOrderSchema, { description: '공정 실적 지우기(다음 공정이 더 진행했으면 거부)' })
+  removeLog(@UuidParam('id') id: string, @UuidParam('logId') logId: string) {
+    return this.workOrders.removeLog(id, logId);
   }
 
   @RequirePermission('production', 'write')

@@ -2,7 +2,16 @@
 
 import { todayInKorea } from '@wellbuddy/accounting-core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, PackageMinus, PackagePlus, Printer, RotateCcw, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  ClipboardPlus,
+  PackageMinus,
+  PackagePlus,
+  Printer,
+  RotateCcw,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -50,6 +59,7 @@ export function WorkOrderDetail({ id }: { id: string }) {
   const { data: session } = useSession();
   const writable = can(session, 'production', 'write');
   const [dialog, setDialog] = useState<'issue' | 'receipt' | null>(null);
+  const [logging, setLogging] = useState<WorkOrder['steps'][number] | null>(null);
   const key = [...WORK_ORDERS_KEY, id];
   const wo = useQuery({
     queryKey: key,
@@ -262,6 +272,15 @@ export function WorkOrderDetail({ id }: { id: string }) {
         </CardContent>
       </Card>
 
+      {w.steps.length > 0 ? (
+        <StepsCard
+          wo={w}
+          writable={writable && open}
+          onLog={(st) => setLogging(st)}
+          onDone={refresh}
+        />
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">생산 문서</CardTitle>
@@ -323,6 +342,9 @@ export function WorkOrderDetail({ id }: { id: string }) {
       ) : null}
       {dialog === 'receipt' ? (
         <ReceiptDialog wo={w} onClose={() => setDialog(null)} onDone={refresh} />
+      ) : null}
+      {logging ? (
+        <StepLogDialog wo={w} step={logging} onClose={() => setLogging(null)} onDone={refresh} />
       ) : null}
     </div>
   );
@@ -465,11 +487,17 @@ function ReceiptDialog({
   onDone: DoneFn;
 }) {
   const left = Math.max(0, Math.round((wo.qty - wo.receivedQty) * 1000) / 1000);
+  // 공정이 있으면 마지막 공정 양품 중 아직 입고하지 않은 수량을 기본으로
+  const lastStep = wo.steps.at(-1);
+  const ready = lastStep
+    ? Math.max(0, Math.round((lastStep.goodQty - wo.receivedQty) * 1000) / 1000)
+    : left;
+  const initial = lastStep && ready > 0 ? Math.min(left, ready) : left;
   const [docDate, setDocDate] = useState(todayInKorea());
-  const [qty, setQty] = useState(left ? String(left) : '');
+  const [qty, setQty] = useState(initial ? String(initial) : '');
   const [lotNo, setLotNo] = useState('');
   const [backflush, setBackflush] = useState(true);
-  const [complete, setComplete] = useState(true);
+  const [complete, setComplete] = useState(initial >= left);
   const [unitPrice, setUnitPrice] = useState(0);
   const [evidenceType, setEvidenceType] = useState('tax_invoice');
   const outsourced = !!wo.partner;
@@ -502,6 +530,9 @@ function ReceiptDialog({
           <DialogDescription>
             {wo.item.name}을(를) {wo.warehouse.name}에 넣습니다. 남은 지시 수량 {formatQty(left)}
             {wo.item.unit}.
+            {lastStep
+              ? ` 마지막 공정(${lastStep.name}) 양품 중 입고하지 않은 수량 ${formatQty(ready)}${wo.item.unit}.`
+              : ''}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -590,6 +621,272 @@ function ReceiptDialog({
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? '저장 중…' : '입고'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** 공정(P4-07): 공정별 양품·불량·상태와 일자별 실적 */
+function StepsCard({
+  wo,
+  writable,
+  onLog,
+  onDone,
+}: {
+  wo: WorkOrder;
+  writable: boolean;
+  onLog: (step: WorkOrder['steps'][number]) => void;
+  onDone: DoneFn;
+}) {
+  const call = useMutation({
+    mutationFn: (req: { path: string; method: 'PATCH' | 'DELETE'; json?: object }) =>
+      apiFetch<WorkOrder>(`/production/work-orders/${wo.id}/${req.path}`, {
+        method: req.method,
+        json: req.json,
+      }),
+    onSuccess: (next) => onDone(next),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : '처리하지 못했습니다.'),
+  });
+  const logs = wo.steps.flatMap((st) => st.logs.map((l) => ({ ...l, step: st.name })));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">공정</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-4 overflow-x-auto px-0 pb-2">
+        <Table aria-label="작업지시 공정" className="whitespace-nowrap">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10 pl-5">#</TableHead>
+              <TableHead className="min-w-28">공정</TableHead>
+              <TableHead className="w-20">상태</TableHead>
+              <TableHead className="w-28 text-right">양품</TableHead>
+              <TableHead className="w-28 text-right">불량</TableHead>
+              <TableHead className="w-48">기간</TableHead>
+              <TableHead className="w-56 pr-5" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {wo.steps.map((st) => (
+              <TableRow key={st.id}>
+                <TableCell className="pl-5 text-muted-foreground">{st.seq}</TableCell>
+                <TableCell>
+                  {st.name}
+                  {st.partnerName ? (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      외주 {st.partnerName}
+                    </span>
+                  ) : null}
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={
+                      st.status === 'done'
+                        ? 'success'
+                        : st.status === 'in_progress'
+                          ? 'default'
+                          : 'muted'
+                    }
+                  >
+                    {st.statusLabel}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatQty(st.goodQty)} / {formatQty(wo.qty)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {st.defectQty ? `${formatQty(st.defectQty)} (${st.defectRate}%)` : '—'}
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  {st.startedOn ? `${st.startedOn} ~ ${st.finishedOn ?? ''}` : '—'}
+                </TableCell>
+                <TableCell className="pr-5 text-right">
+                  {writable ? (
+                    <div className="flex justify-end gap-1">
+                      <Button size="sm" variant="outline" onClick={() => onLog(st)}>
+                        <ClipboardPlus />
+                        실적 등록
+                      </Button>
+                      {st.status !== 'done' ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={call.isPending}
+                          onClick={() =>
+                            call.mutate({
+                              path: `steps/${st.id}`,
+                              method: 'PATCH',
+                              json: { status: 'done' },
+                            })
+                          }
+                        >
+                          완료로
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {logs.length > 0 ? (
+          <Table aria-label="공정 실적" className="whitespace-nowrap">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-28 pl-5">일자</TableHead>
+                <TableHead className="min-w-24">공정</TableHead>
+                <TableHead className="w-24 text-right">양품</TableHead>
+                <TableHead className="w-24 text-right">불량</TableHead>
+                <TableHead className="w-28">작업자</TableHead>
+                <TableHead className="min-w-32">메모</TableHead>
+                <TableHead className="w-12 pr-5" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {logs
+                .sort((a, b) => a.logDate.localeCompare(b.logDate))
+                .map((l) => (
+                  <TableRow key={l.id}>
+                    <TableCell className="pl-5 tabular-nums">{l.logDate}</TableCell>
+                    <TableCell>{l.step}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatQty(l.goodQty)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {l.defectQty ? formatQty(l.defectQty) : ''}
+                    </TableCell>
+                    <TableCell>{l.worker ?? ''}</TableCell>
+                    <TableCell>{l.memo ?? ''}</TableCell>
+                    <TableCell className="pr-5">
+                      {writable ? (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${l.logDate} ${l.step} 실적 삭제`}
+                          onClick={() =>
+                            confirm('이 실적을 지울까요?') &&
+                            call.mutate({ path: `step-logs/${l.id}`, method: 'DELETE' })
+                          }
+                        >
+                          <Trash2 />
+                        </Button>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function StepLogDialog({
+  wo,
+  step,
+  onClose,
+  onDone,
+}: {
+  wo: WorkOrder;
+  step: WorkOrder['steps'][number];
+  onClose: () => void;
+  onDone: DoneFn;
+}) {
+  const at = wo.steps.findIndex((s) => s.id === step.id);
+  const prev = wo.steps[at - 1];
+  const limit = prev ? Math.max(0, Math.round((prev.goodQty - step.goodQty) * 1000) / 1000) : null;
+  const [logDate, setLogDate] = useState(todayInKorea());
+  const [good, setGood] = useState(limit ? String(limit) : '');
+  const [defect, setDefect] = useState('');
+  const [worker, setWorker] = useState('');
+  const [memo, setMemo] = useState('');
+  const save = useMutation({
+    mutationFn: () =>
+      apiFetch<WorkOrder>(`/production/work-orders/${wo.id}/steps/${step.id}/logs`, {
+        method: 'POST',
+        json: {
+          logDate,
+          goodQty: good.trim() ? num(good) : 0,
+          defectQty: defect.trim() ? num(defect) : 0,
+          worker,
+          memo,
+        },
+      }),
+    onSuccess: async (next) => {
+      await onDone(next);
+      toast.success(`${step.name} 실적을 등록했습니다.`);
+      onClose();
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : '저장하지 못했습니다.'),
+  });
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{step.name} 실적 등록</DialogTitle>
+          <DialogDescription>
+            지금까지 양품 {formatQty(step.goodQty)}
+            {wo.item.unit}
+            {prev
+              ? ` · 앞 공정(${prev.name})에서 넘어온 ${formatQty(limit ?? 0)}${wo.item.unit}까지`
+              : ''}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField id="log-date" label="일자">
+              <Input
+                id="log-date"
+                type="date"
+                value={logDate}
+                onChange={(e) => setLogDate(e.target.value)}
+              />
+            </FormField>
+            <FormField id="log-good" label="양품">
+              <Input
+                id="log-good"
+                inputMode="decimal"
+                className="text-right"
+                value={good}
+                onChange={(e) => setGood(e.target.value)}
+              />
+            </FormField>
+            <FormField id="log-defect" label="불량">
+              <Input
+                id="log-defect"
+                inputMode="decimal"
+                className="text-right"
+                value={defect}
+                onChange={(e) => setDefect(e.target.value)}
+              />
+            </FormField>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+            <FormField id="log-worker" label="작업자">
+              <Input id="log-worker" value={worker} onChange={(e) => setWorker(e.target.value)} />
+            </FormField>
+            <FormField id="log-memo" label="메모">
+              <Input id="log-memo" value={memo} onChange={(e) => setMemo(e.target.value)} />
+            </FormField>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              닫기
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? '저장 중…' : '등록'}
             </Button>
           </DialogFooter>
         </form>

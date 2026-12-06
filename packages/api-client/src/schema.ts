@@ -2628,6 +2628,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/production/work-orders/board': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['WorkOrdersController_board'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/production/work-orders/{id}': {
     parameters: {
       query?: never;
@@ -2676,6 +2692,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/production/work-orders/{id}/steps/{stepId}/logs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['WorkOrdersController_addLog'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/work-orders/{id}/steps/{stepId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['WorkOrdersController_updateStep'];
+    trace?: never;
+  };
+  '/api/production/work-orders/{id}/step-logs/{logId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['WorkOrdersController_removeLog'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/production/work-orders/{id}/complete': {
     parameters: {
       query?: never;
@@ -2718,6 +2782,54 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['WorkOrdersController_cancel'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/processes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ProcessesController_list'];
+    put?: never;
+    post: operations['ProcessesController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/processes/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['ProcessesController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['ProcessesController_update'];
+    trace?: never;
+  };
+  '/api/production/routings/{itemId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ProcessesController_routing'];
+    put: operations['ProcessesController_saveRouting'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -15112,6 +15224,32 @@ export interface operations {
             };
             receivedQty: number;
             wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
             warehouse: {
               /** Format: uuid */
               id: string;
@@ -15272,6 +15410,73 @@ export interface operations {
       };
     };
   };
+  WorkOrdersController_board: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 공정 진행 보드: 진행 중인 작업지시의 공정별 양품·불량·상태 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            woNo: string;
+            qty: number;
+            startDate: string;
+            dueDate: string | null;
+            /** @enum {string} */
+            status: 'open' | 'completed' | 'cancelled';
+            statusLabel: string;
+            memo: string | null;
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            receivedQty: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+            }[];
+          }[];
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   WorkOrdersController_get: {
     parameters: {
       query?: never;
@@ -15313,6 +15518,32 @@ export interface operations {
             };
             receivedQty: number;
             wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
             warehouse: {
               /** Format: uuid */
               id: string;
@@ -15453,6 +15684,32 @@ export interface operations {
             };
             receivedQty: number;
             wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
             warehouse: {
               /** Format: uuid */
               id: string;
@@ -15616,6 +15873,32 @@ export interface operations {
               };
               receivedQty: number;
               wip: number;
+              steps: {
+                /** Format: uuid */
+                id: string;
+                seq: number;
+                /** Format: uuid */
+                processId: string;
+                name: string;
+                partnerName: string | null;
+                /** @enum {string} */
+                status: 'pending' | 'in_progress' | 'done';
+                statusLabel: string;
+                goodQty: number;
+                defectQty: number;
+                defectRate: number;
+                startedOn: string | null;
+                finishedOn: string | null;
+                logs: {
+                  /** Format: uuid */
+                  id: string;
+                  logDate: string;
+                  goodQty: number;
+                  defectQty: number;
+                  worker: string | null;
+                  memo: string | null;
+                }[];
+              }[];
               warehouse: {
                 /** Format: uuid */
                 id: string;
@@ -15783,6 +16066,32 @@ export interface operations {
               };
               receivedQty: number;
               wip: number;
+              steps: {
+                /** Format: uuid */
+                id: string;
+                seq: number;
+                /** Format: uuid */
+                processId: string;
+                name: string;
+                partnerName: string | null;
+                /** @enum {string} */
+                status: 'pending' | 'in_progress' | 'done';
+                statusLabel: string;
+                goodQty: number;
+                defectQty: number;
+                defectRate: number;
+                startedOn: string | null;
+                finishedOn: string | null;
+                logs: {
+                  /** Format: uuid */
+                  id: string;
+                  logDate: string;
+                  goodQty: number;
+                  defectQty: number;
+                  worker: string | null;
+                  memo: string | null;
+                }[];
+              }[];
               warehouse: {
                 /** Format: uuid */
                 id: string;
@@ -15868,6 +16177,482 @@ export interface operations {
       };
     };
   };
+  WorkOrdersController_addLog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        stepId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: date */
+          logDate: string;
+          /** @default 0 */
+          goodQty?: number;
+          /** @default 0 */
+          defectQty?: number;
+          worker?: string | null;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 공정 실적 등록(양품 누계는 앞 공정 양품 누계를 넘을 수 없다) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            woNo: string;
+            qty: number;
+            startDate: string;
+            dueDate: string | null;
+            /** @enum {string} */
+            status: 'open' | 'completed' | 'cancelled';
+            statusLabel: string;
+            memo: string | null;
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            receivedQty: number;
+            wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
+            warehouse: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            materialWarehouse: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            plan: {
+              /** Format: uuid */
+              id: string;
+              planDate: string;
+            } | null;
+            partner: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            completedAt: string | null;
+            materials: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              trackLot: boolean;
+              requiredQty: number;
+              issuedQty: number;
+              remainingQty: number;
+              bomQty: number;
+              bomBaseQty: number;
+              lossRate: number;
+            }[];
+            docs: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind:
+                | 'quote'
+                | 'sales_order'
+                | 'shipment'
+                | 'sale'
+                | 'sales_return'
+                | 'purchase_order'
+                | 'receipt'
+                | 'purchase'
+                | 'purchase_return'
+                | 'transfer'
+                | 'adjustment'
+                | 'opening'
+                | 'production_issue'
+                | 'production_receipt';
+              kindLabel: string;
+              docNo: string;
+              docDate: string;
+              status: string;
+              receiptQty: number | null;
+              costEntry: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                status: string;
+              } | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkOrdersController_updateStep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        stepId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          status: 'pending' | 'in_progress' | 'done';
+        };
+      };
+    };
+    responses: {
+      /** @description 공정 상태 바꾸기(대기·진행·완료) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            woNo: string;
+            qty: number;
+            startDate: string;
+            dueDate: string | null;
+            /** @enum {string} */
+            status: 'open' | 'completed' | 'cancelled';
+            statusLabel: string;
+            memo: string | null;
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            receivedQty: number;
+            wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
+            warehouse: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            materialWarehouse: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            plan: {
+              /** Format: uuid */
+              id: string;
+              planDate: string;
+            } | null;
+            partner: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            completedAt: string | null;
+            materials: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              trackLot: boolean;
+              requiredQty: number;
+              issuedQty: number;
+              remainingQty: number;
+              bomQty: number;
+              bomBaseQty: number;
+              lossRate: number;
+            }[];
+            docs: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind:
+                | 'quote'
+                | 'sales_order'
+                | 'shipment'
+                | 'sale'
+                | 'sales_return'
+                | 'purchase_order'
+                | 'receipt'
+                | 'purchase'
+                | 'purchase_return'
+                | 'transfer'
+                | 'adjustment'
+                | 'opening'
+                | 'production_issue'
+                | 'production_receipt';
+              kindLabel: string;
+              docNo: string;
+              docDate: string;
+              status: string;
+              receiptQty: number | null;
+              costEntry: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                status: string;
+              } | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkOrdersController_removeLog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        logId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 공정 실적 지우기(다음 공정이 더 진행했으면 거부) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            woNo: string;
+            qty: number;
+            startDate: string;
+            dueDate: string | null;
+            /** @enum {string} */
+            status: 'open' | 'completed' | 'cancelled';
+            statusLabel: string;
+            memo: string | null;
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            receivedQty: number;
+            wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
+            warehouse: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            materialWarehouse: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            plan: {
+              /** Format: uuid */
+              id: string;
+              planDate: string;
+            } | null;
+            partner: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            completedAt: string | null;
+            materials: {
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              trackLot: boolean;
+              requiredQty: number;
+              issuedQty: number;
+              remainingQty: number;
+              bomQty: number;
+              bomBaseQty: number;
+              lossRate: number;
+            }[];
+            docs: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind:
+                | 'quote'
+                | 'sales_order'
+                | 'shipment'
+                | 'sale'
+                | 'sales_return'
+                | 'purchase_order'
+                | 'receipt'
+                | 'purchase'
+                | 'purchase_return'
+                | 'transfer'
+                | 'adjustment'
+                | 'opening'
+                | 'production_issue'
+                | 'production_receipt';
+              kindLabel: string;
+              docNo: string;
+              docDate: string;
+              status: string;
+              receiptQty: number | null;
+              costEntry: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                status: string;
+              } | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   WorkOrdersController_complete: {
     parameters: {
       query?: never;
@@ -15909,6 +16694,32 @@ export interface operations {
             };
             receivedQty: number;
             wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
             warehouse: {
               /** Format: uuid */
               id: string;
@@ -16034,6 +16845,32 @@ export interface operations {
             };
             receivedQty: number;
             wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
             warehouse: {
               /** Format: uuid */
               id: string;
@@ -16159,6 +16996,32 @@ export interface operations {
             };
             receivedQty: number;
             wip: number;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              seq: number;
+              /** Format: uuid */
+              processId: string;
+              name: string;
+              partnerName: string | null;
+              /** @enum {string} */
+              status: 'pending' | 'in_progress' | 'done';
+              statusLabel: string;
+              goodQty: number;
+              defectQty: number;
+              defectRate: number;
+              startedOn: string | null;
+              finishedOn: string | null;
+              logs: {
+                /** Format: uuid */
+                id: string;
+                logDate: string;
+                goodQty: number;
+                defectQty: number;
+                worker: string | null;
+                memo: string | null;
+              }[];
+            }[];
             warehouse: {
               /** Format: uuid */
               id: string;
@@ -16230,6 +17093,316 @@ export interface operations {
                 number: string;
                 status: string;
               } | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessesController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 공정 목록(코드 순) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            kind: 'internal' | 'outsourced';
+            kindLabel: string;
+            partner: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            memo: string | null;
+            isActive: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessesController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          code?: string | null;
+          name: string;
+          /**
+           * @default internal
+           * @enum {string}
+           */
+          kind?: 'internal' | 'outsourced';
+          /** Format: uuid */
+          partnerId?: string | null;
+          memo?: string | null;
+          /** @default true */
+          isActive?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 공정 추가(코드를 비우면 P01, P02 …) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            kind: 'internal' | 'outsourced';
+            kindLabel: string;
+            partner: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            memo: string | null;
+            isActive: boolean;
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessesController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessesController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          code?: string | null;
+          name?: string;
+          /** @enum {string} */
+          kind?: 'internal' | 'outsourced';
+          /** Format: uuid */
+          partnerId?: string | null;
+          memo?: string | null;
+          isActive?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 공정 수정 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            kind: 'internal' | 'outsourced';
+            kindLabel: string;
+            partner: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            memo: string | null;
+            isActive: boolean;
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessesController_routing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 품목 라우팅(공정 순서) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            steps: {
+              seq: number;
+              process: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                /** @enum {string} */
+                kind: 'internal' | 'outsourced';
+                kindLabel: string;
+                partner: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+                memo: string | null;
+                isActive: boolean;
+              };
+              memo: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessesController_saveRouting: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          steps: {
+            /** Format: uuid */
+            processId: string;
+            memo?: string | null;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description 품목 라우팅 저장(배열 순서가 공정 순서) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            steps: {
+              seq: number;
+              process: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                /** @enum {string} */
+                kind: 'internal' | 'outsourced';
+                kindLabel: string;
+                partner: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+                memo: string | null;
+                isActive: boolean;
+              };
+              memo: string | null;
             }[];
           };
         };

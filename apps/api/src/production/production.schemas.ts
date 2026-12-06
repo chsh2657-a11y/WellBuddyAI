@@ -1,6 +1,8 @@
 import {
   ITEM_KINDS,
+  PROCESS_KINDS,
   PRODUCTION_PLAN_STATUSES,
+  STEP_STATUSES,
   QuantitySchema,
   TRADE_DOC_KINDS,
   WORK_ORDER_STATUSES,
@@ -190,8 +192,39 @@ export const WorkOrderListRowSchema = z.object({
   partnerName: z.string().nullable(),
 });
 
+const StepSchema = z.object({
+  id: z.uuid(),
+  seq: z.number().int(),
+  processId: z.uuid(),
+  name: z.string(),
+  partnerName: z.string().nullable(),
+  status: z.enum(STEP_STATUSES),
+  statusLabel: z.string(),
+  goodQty: z.number(),
+  defectQty: z.number(),
+  /** 불량률(%) */
+  defectRate: z.number(),
+  startedOn: z.string().nullable(),
+  finishedOn: z.string().nullable(),
+});
+
 export const WorkOrderSchema = z.object({
   ...WorkOrderHeader,
+  /** 공정(품목 라우팅에서 복사)과 일자별 실적 */
+  steps: z.array(
+    StepSchema.extend({
+      logs: z.array(
+        z.object({
+          id: z.uuid(),
+          logDate: z.string(),
+          goodQty: z.number(),
+          defectQty: z.number(),
+          worker: z.string().nullable(),
+          memo: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
   warehouse: z.object({ id: z.uuid(), name: z.string() }),
   materialWarehouse: z.object({ id: z.uuid(), name: z.string() }),
   plan: z.object({ id: z.uuid(), planDate: z.string() }).nullable(),
@@ -265,4 +298,38 @@ export const OutsourcingRowSchema = z.object({
       atPartnerQty: z.number(),
     }),
   ),
+});
+
+// ── 공정·라우팅·진행 보드 ─────────────────────────────────
+
+export const ProcessSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  kind: z.enum(PROCESS_KINDS),
+  kindLabel: z.string(),
+  partner: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  memo: z.string().nullable(),
+  isActive: z.boolean(),
+});
+
+export const RoutingSchema = z.object({
+  item: ProductionItemSchema,
+  steps: z.array(
+    z.object({ seq: z.number().int(), process: ProcessSchema, memo: z.string().nullable() }),
+  ),
+});
+
+export const BoardRowSchema = z.object({
+  id: z.uuid(),
+  woNo: z.string(),
+  qty: z.number(),
+  startDate: z.string(),
+  dueDate: z.string().nullable(),
+  status: z.enum(WORK_ORDER_STATUSES),
+  statusLabel: z.string(),
+  memo: z.string().nullable(),
+  item: ProductionItemSchema,
+  receivedQty: z.number(),
+  steps: z.array(StepSchema),
 });

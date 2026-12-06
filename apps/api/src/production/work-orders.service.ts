@@ -1,19 +1,26 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { bomRequirements, fromMilli, toMilli } from '@wellbuddy/accounting-core';
 import {
+  itemRoutings,
   items,
   journalEntries,
   partners,
+  processes,
   productionPlans,
   stockMoves,
   tradeDocs,
   type Transaction,
   warehouses,
   workOrderMaterials,
+  workOrderStepLogs,
+  workOrderSteps,
   workOrders,
 } from '@wellbuddy/db';
 import {
   formatJournalNo,
+  STEP_STATUS_LABELS,
+  type StepLogInput,
+  type StepUpdateInput,
   TRADE_DOC_KIND_LABELS,
   WORK_ORDER_STATUS_LABELS,
   type WorkOrderInput,
@@ -33,6 +40,26 @@ import { WarehousesService } from '../sales/warehouses.service.js';
 import { itemBrief, loadBomsIn } from './boms.service.js';
 
 type WorkOrderRow = typeof workOrders.$inferSelect;
+type StepRow = typeof workOrderSteps.$inferSelect;
+
+const stepDto = (st: StepRow, partnerName: string | null) => ({
+  id: st.id,
+  seq: st.seq,
+  processId: st.processId,
+  name: st.name,
+  partnerName,
+  status: st.status,
+  statusLabel: STEP_STATUS_LABELS[st.status],
+  goodQty: st.goodQty,
+  defectQty: st.defectQty,
+  /** 불량률(%) 소수 첫째 자리 */
+  defectRate:
+    st.goodQty + st.defectQty > 0
+      ? Math.round((st.defectQty / (st.goodQty + st.defectQty)) * 1000) / 10
+      : 0,
+  startedOn: st.startedOn,
+  finishedOn: st.finishedOn,
+});
 
 export interface WorkOrderListQuery {
   status?: WorkOrderStatus;
@@ -234,9 +261,34 @@ export class WorkOrdersService {
       .groupBy(stockMoves.docId);
     for (const r of receiptRows) receiptQty.set(r.docId, round3(Number(r.qty)));
 
+    const stepRows = await tx
+      .select({ st: workOrderSteps, partnerName: partners.name })
+      .from(workOrderSteps)
+      .leftJoin(partners, eq(partners.id, workOrderSteps.partnerId))
+      .where(eq(workOrderSteps.workOrderId, id))
+      .orderBy(asc(workOrderSteps.seq));
+    const logs = await tx
+      .select()
+      .from(workOrderStepLogs)
+      .where(eq(workOrderStepLogs.workOrderId, id))
+      .orderBy(asc(workOrderStepLogs.logDate), asc(workOrderStepLogs.createdAt));
+
     return {
       ...this.header(wo),
       item: itemBrief(row.item),
+      steps: stepRows.map(({ st, partnerName }) => ({
+        ...stepDto(st, partnerName),
+        logs: logs
+          .filter((l) => l.stepId === st.id)
+          .map((l) => ({
+            id: l.id,
+            logDate: l.logDate,
+            goodQty: l.goodQty,
+            defectQty: l.defectQty,
+            worker: l.worker,
+            memo: l.memo,
+          })),
+      })),
       warehouse: { id: wo.warehouseId, name: row.warehouseName },
       materialWarehouse: { id: wo.materialWarehouseId, name: row.materialWarehouseName },
       plan: wo.planId ? { id: wo.planId, planDate: row.planDate! } : null,
@@ -462,6 +514,25 @@ export class WorkOrdersService {
       await tx
         .insert(workOrderMaterials)
         .values(materials.map((m) => ({ ...m, companyId, workOrderId: wo!.id })));
+      // 품목 라우팅(공정 순서)을 작업지시 공정으로
+      const routing = await tx
+        .select({ processId: processes.id, name: processes.name, partnerId: processes.partnerId })
+        .from(itemRoutings)
+        .innerJoin(processes, eq(processes.id, itemRoutings.processId))
+        .where(eq(itemRoutings.itemId, input.itemId))
+        .orderBy(asc(itemRoutings.seq));
+      if (routing.length > 0) {
+        await tx.insert(workOrderSteps).values(
+          routing.map((r, i) => ({
+            companyId,
+            workOrderId: wo!.id,
+            seq: i + 1,
+            processId: r.processId,
+            name: r.name,
+            partnerId: r.partnerId,
+          })),
+        );
+      }
       await this.audit.record(
         {
           action: 'work_order.create',
@@ -663,6 +734,186 @@ export class WorkOrdersService {
           entity: 'work_order',
           entityId: id,
           after: { woNo: wo.woNo },
+        },
+        tx,
+      );
+    });
+    return this.get(id);
+  }
+
+  // ── 공정 진행(P4-07) ─────────────────────────────────────
+
+  /** 공정 진행 보드: 진행 중인 작업지시와 공정별 양품·불량·상태 */
+  async board() {
+    return this.db.tenant(async (tx) => {
+      const rows = await tx
+        .select({ wo: workOrders, item: items })
+        .from(workOrders)
+        .innerJoin(items, eq(items.id, workOrders.itemId))
+        .where(eq(workOrders.status, 'open'))
+        .orderBy(asc(workOrders.dueDate), asc(workOrders.woNo));
+      const ids = rows.map((r) => r.wo.id);
+      const progress = await progressIn(tx, ids);
+      const steps = ids.length
+        ? await tx
+            .select({ st: workOrderSteps, partnerName: partners.name })
+            .from(workOrderSteps)
+            .leftJoin(partners, eq(partners.id, workOrderSteps.partnerId))
+            .where(inArray(workOrderSteps.workOrderId, ids))
+            .orderBy(asc(workOrderSteps.seq))
+        : [];
+      return rows.map((r) => ({
+        ...this.header(r.wo),
+        item: itemBrief(r.item),
+        receivedQty: progress.get(r.wo.id)!.received,
+        steps: steps
+          .filter((x) => x.st.workOrderId === r.wo.id)
+          .map(({ st, partnerName }) => stepDto(st, partnerName)),
+      }));
+    });
+  }
+
+  /** 공정 누계를 실적으로 다시 맞춘다 */
+  private async refreshStepIn(tx: Transaction, step: StepRow, woQty: number) {
+    const [sum] = await tx
+      .select({
+        good: sql<string>`coalesce(sum(${workOrderStepLogs.goodQty}), 0)`,
+        defect: sql<string>`coalesce(sum(${workOrderStepLogs.defectQty}), 0)`,
+        first: sql<string | null>`min(${workOrderStepLogs.logDate})`,
+        last: sql<string | null>`max(${workOrderStepLogs.logDate})`,
+      })
+      .from(workOrderStepLogs)
+      .where(eq(workOrderStepLogs.stepId, step.id));
+    const good = round3(Number(sum!.good));
+    const defect = round3(Number(sum!.defect));
+    const done = good >= woQty;
+    await tx
+      .update(workOrderSteps)
+      .set({
+        goodQty: good,
+        defectQty: defect,
+        status: done ? 'done' : good + defect > 0 ? 'in_progress' : 'pending',
+        startedOn: sum!.first,
+        finishedOn: done ? sum!.last : null,
+      })
+      .where(eq(workOrderSteps.id, step.id));
+  }
+
+  private async stepsIn(tx: Transaction, woId: string) {
+    return tx
+      .select()
+      .from(workOrderSteps)
+      .where(eq(workOrderSteps.workOrderId, woId))
+      .orderBy(asc(workOrderSteps.seq))
+      .for('update');
+  }
+
+  /** 공정 실적 등록: 양품 누계는 앞 공정 양품 누계를 넘을 수 없다 */
+  async addLog(id: string, stepId: string, input: StepLogInput) {
+    const { companyId, userId } = requireCompanyContext();
+    await this.db.tenant(async (tx) => {
+      const wo = await this.lockIn(tx, id);
+      this.assertOpen(wo);
+      const steps = await this.stepsIn(tx, id);
+      const at = steps.findIndex((st) => st.id === stepId);
+      if (at < 0) throw new NotFoundException();
+      const step = steps[at]!;
+      const prev = steps[at - 1];
+      if (prev && round3(step.goodQty + input.goodQty) > prev.goodQty) {
+        throw new AppException(
+          'PROCESS_QTY_EXCEEDED',
+          `앞 공정(${prev.name}) 양품 ${round3(prev.goodQty)}개보다 많이 진행할 수 없습니다.`,
+          HttpStatus.CONFLICT,
+        );
+      }
+      const [log] = await tx
+        .insert(workOrderStepLogs)
+        .values({
+          companyId,
+          stepId,
+          workOrderId: id,
+          logDate: input.logDate,
+          goodQty: input.goodQty,
+          defectQty: input.defectQty,
+          worker: input.worker ?? null,
+          memo: input.memo ?? null,
+          createdBy: userId,
+        })
+        .returning({ id: workOrderStepLogs.id });
+      await this.refreshStepIn(tx, step, wo.qty);
+      await this.audit.record(
+        {
+          action: 'work_order.step_log',
+          entity: 'work_order',
+          entityId: id,
+          after: { logId: log!.id, step: step.name, ...input },
+        },
+        tx,
+      );
+    });
+    return this.get(id);
+  }
+
+  /** 공정 실적 지우기: 다음 공정이 이미 더 진행했으면 거부 */
+  async removeLog(id: string, logId: string) {
+    await this.db.tenant(async (tx) => {
+      const wo = await this.lockIn(tx, id);
+      this.assertOpen(wo);
+      const [log] = await tx
+        .select()
+        .from(workOrderStepLogs)
+        .where(and(eq(workOrderStepLogs.id, logId), eq(workOrderStepLogs.workOrderId, id)));
+      if (!log) throw new NotFoundException();
+      const steps = await this.stepsIn(tx, id);
+      const at = steps.findIndex((st) => st.id === log.stepId);
+      const step = steps[at]!;
+      const next = steps[at + 1];
+      if (next && next.goodQty > round3(step.goodQty - log.goodQty)) {
+        throw new AppException(
+          'PROCESS_QTY_EXCEEDED',
+          `다음 공정(${next.name})이 이미 ${round3(next.goodQty)}개를 진행했습니다. 그 실적부터 지워 주세요.`,
+          HttpStatus.CONFLICT,
+        );
+      }
+      await tx.delete(workOrderStepLogs).where(eq(workOrderStepLogs.id, logId));
+      await this.refreshStepIn(tx, step, wo.qty);
+      await this.audit.record(
+        {
+          action: 'work_order.step_log_delete',
+          entity: 'work_order',
+          entityId: id,
+          before: { logId, step: step.name, goodQty: log.goodQty, defectQty: log.defectQty },
+        },
+        tx,
+      );
+    });
+    return this.get(id);
+  }
+
+  /** 공정 상태를 직접 바꾼다(덜 만들고 끝낸 공정을 완료로 등) */
+  async updateStep(id: string, stepId: string, input: StepUpdateInput) {
+    await this.db.tenant(async (tx) => {
+      const wo = await this.lockIn(tx, id);
+      this.assertOpen(wo);
+      const [step] = await tx
+        .select()
+        .from(workOrderSteps)
+        .where(and(eq(workOrderSteps.id, stepId), eq(workOrderSteps.workOrderId, id)));
+      if (!step) throw new NotFoundException();
+      await tx
+        .update(workOrderSteps)
+        .set({
+          status: input.status,
+          finishedOn: input.status === 'done' ? (step.finishedOn ?? step.startedOn) : null,
+        })
+        .where(eq(workOrderSteps.id, stepId));
+      await this.audit.record(
+        {
+          action: 'work_order.step_update',
+          entity: 'work_order',
+          entityId: id,
+          before: { step: step.name, status: step.status },
+          after: input,
         },
         tx,
       );

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema, WonSchema } from './journal.js';
-import { QuantitySchema } from './sales.js';
+import { NonNegativeQuantitySchema, QuantitySchema } from './sales.js';
 
 const emptyToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
 const optionalText = (max: number) =>
@@ -152,3 +152,78 @@ export const WorkOrderReceiptSchema = z.object({
   memo: optionalText(500),
 });
 export type WorkOrderReceiptInput = z.infer<typeof WorkOrderReceiptSchema>;
+
+// ── 공정(P4-07) ──────────────────────────────────────────
+
+export const PROCESS_KINDS = ['internal', 'outsourced'] as const;
+export type ProcessKind = (typeof PROCESS_KINDS)[number];
+export const PROCESS_KIND_LABELS: Record<ProcessKind, string> = {
+  internal: '사내',
+  outsourced: '외주',
+};
+
+export const STEP_STATUSES = ['pending', 'in_progress', 'done'] as const;
+export type StepStatus = (typeof STEP_STATUSES)[number];
+export const STEP_STATUS_LABELS: Record<StepStatus, string> = {
+  pending: '대기',
+  in_progress: '진행',
+  done: '완료',
+};
+
+/** 기본값이 없는 공정 필드(수정은 보낸 필드만 바꾼다) */
+const ProcessFields = z.object({
+  /** 비우면 자동 부여(P01, P02 …) */
+  code: z.preprocess(
+    emptyToNull,
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{1,20}$/, { error: '공정코드는 영문·숫자 20자 이내입니다.' })
+      .nullish(),
+  ),
+  name: z.string().trim().min(1, { error: '공정명을 입력해 주세요.' }).max(50),
+  kind: z.enum(PROCESS_KINDS),
+  /** 외주 공정의 기본 외주처 */
+  partnerId: optionalUuid,
+  memo: optionalText(200),
+  isActive: z.boolean(),
+});
+
+export const ProcessInputSchema = ProcessFields.extend({
+  kind: ProcessFields.shape.kind.default('internal'),
+  isActive: z.boolean().default(true),
+});
+export type ProcessInput = z.infer<typeof ProcessInputSchema>;
+export const ProcessUpdateSchema = ProcessFields.partial();
+export type ProcessUpdateInput = z.infer<typeof ProcessUpdateSchema>;
+
+/** 품목 라우팅(공정 순서): 배열 순서가 공정 순서 */
+export const RoutingInputSchema = z.object({
+  steps: z
+    .array(
+      z.object({ processId: z.uuid({ error: '공정을 선택해 주세요.' }), memo: optionalText(200) }),
+    )
+    .max(30, { error: '공정은 30개까지 넣을 수 있습니다.' })
+    .refine((steps) => new Set(steps.map((s) => s.processId)).size === steps.length, {
+      error: '같은 공정을 두 번 넣을 수 없습니다.',
+    }),
+});
+export type RoutingInput = z.infer<typeof RoutingInputSchema>;
+
+/** 공정 실적 등록: 일자별 양품·불량 */
+export const StepLogInputSchema = z
+  .object({
+    logDate: IsoDateSchema,
+    goodQty: NonNegativeQuantitySchema.default(0),
+    defectQty: NonNegativeQuantitySchema.default(0),
+    worker: optionalText(50),
+    memo: optionalText(200),
+  })
+  .refine((v) => v.goodQty + v.defectQty > 0, {
+    error: '양품이나 불량 수량을 입력해 주세요.',
+    path: ['goodQty'],
+  });
+export type StepLogInput = z.infer<typeof StepLogInputSchema>;
+
+export const StepUpdateSchema = z.object({ status: z.enum(STEP_STATUSES) });
+export type StepUpdateInput = z.infer<typeof StepUpdateSchema>;

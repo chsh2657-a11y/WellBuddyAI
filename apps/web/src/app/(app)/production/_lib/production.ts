@@ -42,6 +42,16 @@ export interface WorkOrderListRow {
 }
 
 export interface WorkOrder extends Omit<WorkOrderListRow, 'partnerName'> {
+  steps: (WorkOrderStep & {
+    logs: {
+      id: string;
+      logDate: string;
+      goodQty: number;
+      defectQty: number;
+      worker: string | null;
+      memo: string | null;
+    }[];
+  })[];
   warehouse: { id: string; name: string };
   materialWarehouse: { id: string; name: string };
   plan: { id: string; planDate: string } | null;
@@ -72,4 +82,31 @@ export interface WorkOrder extends Omit<WorkOrderListRow, 'partnerName'> {
 export interface WorkOrderDocResult {
   doc: { id: string; kind: TradeDocKind; docNo: string };
   workOrder: WorkOrder;
+}
+export const PROCESSES_KEY = ['production', 'processes'];
+
+export interface Process {
+  id: string;
+  code: string;
+  name: string;
+  kind: 'internal' | 'outsourced';
+  kindLabel: string;
+  partner: { id: string; name: string } | null;
+  memo: string | null;
+  isActive: boolean;
+}
+
+export interface WorkOrderStep {
+  id: string;
+  seq: number;
+  processId: string;
+  name: string;
+  partnerName: string | null;
+  status: 'pending' | 'in_progress' | 'done';
+  statusLabel: string;
+  goodQty: number;
+  defectQty: number;
+  defectRate: number;
+  startedOn: string | null;
+  finishedOn: string | null;
 }

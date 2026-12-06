@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -171,6 +172,114 @@ export const workOrderMaterials = pgTable(
   (t) => [
     uniqueIndex('work_order_materials_uq').on(t.workOrderId, t.itemId),
     check('work_order_materials_qty_ck', sql`required_qty > 0`),
+    tenantIsolationPolicy(),
+  ],
+);
+
+// ── 공정(P4-07) ──────────────────────────────────────────
+
+/** 공정 마스터: 재단·조립·도장 … 사내 공정이거나 외주 공정(기본 외주처) */
+export const processes = pgTable(
+  'processes',
+  {
+    id: id(),
+    companyId: companyRef(),
+    code: text().notNull(),
+    name: text().notNull(),
+    kind: text().$type<'internal' | 'outsourced'>().notNull().default('internal'),
+    partnerId: uuid().references(() => partners.id, { onDelete: 'restrict' }),
+    memo: text(),
+    isActive: boolean().notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('processes_company_code_uq').on(t.companyId, t.code),
+    check('processes_kind_ck', sql`kind in ('internal', 'outsourced')`),
+    tenantIsolationPolicy(),
+  ],
+);
+
+/** 품목 라우팅: 품목을 만드는 공정 순서 */
+export const itemRoutings = pgTable(
+  'item_routings',
+  {
+    id: id(),
+    companyId: companyRef(),
+    itemId: uuid()
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    seq: integer().notNull(),
+    processId: uuid()
+      .notNull()
+      .references(() => processes.id, { onDelete: 'restrict' }),
+    memo: text(),
+  },
+  (t) => [
+    uniqueIndex('item_routings_seq_uq').on(t.itemId, t.seq),
+    uniqueIndex('item_routings_process_uq').on(t.itemId, t.processId),
+    tenantIsolationPolicy(),
+  ],
+);
+
+/** 작업지시 공정: 만들 때 품목 라우팅을 복사한다. 양품·불량 누계와 상태 */
+export const workOrderSteps = pgTable(
+  'work_order_steps',
+  {
+    id: id(),
+    companyId: companyRef(),
+    workOrderId: uuid()
+      .notNull()
+      .references(() => workOrders.id, { onDelete: 'cascade' }),
+    seq: integer().notNull(),
+    processId: uuid()
+      .notNull()
+      .references(() => processes.id, { onDelete: 'restrict' }),
+    name: text().notNull(),
+    /** 외주 공정의 외주처 */
+    partnerId: uuid().references(() => partners.id, { onDelete: 'restrict' }),
+    /** pending: 대기, in_progress: 진행, done: 완료 */
+    status: text().$type<'pending' | 'in_progress' | 'done'>().notNull().default('pending'),
+    goodQty: quantity().notNull().default(0),
+    defectQty: quantity().notNull().default(0),
+    startedOn: date(),
+    finishedOn: date(),
+  },
+  (t) => [
+    uniqueIndex('work_order_steps_seq_uq').on(t.workOrderId, t.seq),
+    check('work_order_steps_status_ck', sql`status in ('pending', 'in_progress', 'done')`),
+    check('work_order_steps_qty_ck', sql`good_qty >= 0 and defect_qty >= 0`),
+    tenantIsolationPolicy(),
+  ],
+);
+
+/** 공정 실적: 일자별 양품·불량 */
+export const workOrderStepLogs = pgTable(
+  'work_order_step_logs',
+  {
+    id: id(),
+    companyId: companyRef(),
+    stepId: uuid()
+      .notNull()
+      .references(() => workOrderSteps.id, { onDelete: 'cascade' }),
+    workOrderId: uuid()
+      .notNull()
+      .references(() => workOrders.id, { onDelete: 'cascade' }),
+    logDate: date().notNull(),
+    goodQty: quantity().notNull().default(0),
+    defectQty: quantity().notNull().default(0),
+    worker: text(),
+    memo: text(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('work_order_step_logs_step_idx').on(t.stepId, t.logDate),
+    index('work_order_step_logs_wo_idx').on(t.workOrderId),
+    check(
+      'work_order_step_logs_qty_ck',
+      sql`good_qty >= 0 and defect_qty >= 0 and good_qty + defect_qty > 0`,
+    ),
     tenantIsolationPolicy(),
   ],
 );
