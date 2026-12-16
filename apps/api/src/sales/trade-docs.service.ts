@@ -10,6 +10,7 @@ import {
   items,
   journalEntries,
   partners,
+  productionCostings,
   stockMoves,
   taxInvoiceIssues,
   taxInvoices,
@@ -1050,6 +1051,21 @@ export class TradeDocsService {
           throw new AppException(
             'WORK_ORDER_COMPLETED',
             `완료한 작업지시(${wo.woNo})의 문서입니다. 작업지시를 다시 연 뒤 취소해 주세요.`,
+            HttpStatus.CONFLICT,
+          );
+        }
+      }
+      if (doc.kind === 'production_receipt') {
+        // 원가 계산이 끝난 달의 생산입고를 지우면 배부한 가공비가 원가 대체 전표와 어긋난다
+        const month = doc.docDate.slice(0, 7);
+        const [costed] = await tx
+          .select({ id: productionCostings.id })
+          .from(productionCostings)
+          .where(eq(productionCostings.month, month));
+        if (costed) {
+          throw new AppException(
+            'MONTH_COSTED',
+            `${month} 원가 계산에 들어간 생산입고입니다. 원가 계산을 먼저 취소해 주세요.`,
             HttpStatus.CONFLICT,
           );
         }

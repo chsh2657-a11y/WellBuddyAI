@@ -108,6 +108,8 @@ test('생산계획 → MRP 순소요 → 구매 제안으로 발주서 만들기
   await expect(page.getByRole('combobox', { name: '거래처' })).toHaveValue(/대한목재/);
   await expect(page.getByRole('combobox', { name: '1행 품목' })).toHaveValue(/합판/);
   await expect(page.getByLabel('1행 수량')).toHaveValue('15.16');
+  // 거래처가 미리 정해진 제안도 단가를 불러온다(품목 구매단가)
+  await expect(page.getByLabel('1행 단가')).toHaveValue('20,000');
   await page.getByRole('button', { name: '저장' }).click();
   await expect(page.getByText(/발주서 PO-\d{8}-001을\(를\) 저장했습니다\./)).toBeVisible();
 

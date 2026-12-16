@@ -122,6 +122,26 @@ export function DocForm({
     queryFn: () => apiFetch<TradeDoc>(`/trade-docs/${sourceId}`),
     enabled: !!sourceId,
   });
+  // 미리 채운 줄은 거래처별 단가(없으면 품목 단가)를 먼저 불러와 양식에 넣는다
+  const pricePrefill = prefill.length > 0 && !sourceId && kind !== 'transfer';
+  const side = (SALES_DOC_KINDS as readonly string[]).includes(kind) ? 'sales' : 'purchase';
+  const prices = useQuery({
+    queryKey: ['prefill-prices', side, partnerId ?? '', prefill.map((p) => p.itemId).join(',')],
+    queryFn: async () => {
+      const entries = await Promise.all(
+        [...new Set(prefill.map((p) => p.itemId))].map(async (itemId) => {
+          const params = new URLSearchParams({ side });
+          if (partnerId) params.set('partnerId', partnerId);
+          const res = await apiFetch<{ unitPrice: number | null }>(
+            `/items/${itemId}/price?${params}`,
+          );
+          return [itemId, res.unitPrice ?? 0] as const;
+        }),
+      );
+      return new Map(entries);
+    },
+    enabled: pricePrefill,
+  });
   if (sourceId && !source.data) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -129,11 +149,14 @@ export function DocForm({
       </p>
     );
   }
+  if (pricePrefill && !prices.data && !prices.isError) {
+    return <p className="text-sm text-muted-foreground">불러오는 중…</p>;
+  }
   return (
     <DocFormBody
       kind={kind}
       source={source.data ?? null}
-      prefill={prefill}
+      prefill={prefill.map((p) => ({ ...p, unitPrice: prices.data?.get(p.itemId) ?? 0 }))}
       initialPartnerId={partnerId ?? null}
     />
   );
@@ -163,7 +186,7 @@ function DocFormBody({
 }: {
   kind: TradeDocKind;
   source: TradeDoc | null;
-  prefill: { itemId: string; qty: number }[];
+  prefill: { itemId: string; qty: number; unitPrice: number }[];
   initialPartnerId: string | null;
 }) {
   const router = useRouter();
@@ -174,9 +197,7 @@ function DocFormBody({
   const stockDoc = kind === 'transfer' || kind === 'opening';
   const showPrice = kind !== 'transfer';
   const [docDate, setDocDate] = useState(todayInKorea());
-  const [partnerId, setPartnerId] = useState<string | null>(
-    source?.partnerId ?? initialPartnerId,
-  );
+  const [partnerId, setPartnerId] = useState<string | null>(source?.partnerId ?? initialPartnerId);
   /** 비어 있으면 첫 창고 */
   const [warehouseChoice, setWarehouseChoice] = useState(source?.warehouseId ?? '');
   /** 창고 이동의 받는 창고(비어 있으면 보내는 창고가 아닌 첫 창고) */
@@ -188,7 +209,12 @@ function DocFormBody({
     source
       ? rowsFrom(source, full)
       : prefill.length
-        ? prefill.map((p) => ({ ...emptyRow(), itemId: p.itemId, qty: String(p.qty) }))
+        ? prefill.map((p) => ({
+            ...emptyRow(),
+            itemId: p.itemId,
+            qty: String(p.qty),
+            unitPrice: p.unitPrice,
+          }))
         : [emptyRow()],
   );
 
@@ -196,7 +222,10 @@ function DocFormBody({
     queryKey: ['partners', 'active'],
     queryFn: () => apiFetch<Partner[]>('/partners'),
   });
-  const items = useQuery({ queryKey: ['items', 'active'], queryFn: () => apiFetch<Item[]>('/items') });
+  const items = useQuery({
+    queryKey: ['items', 'active'],
+    queryFn: () => apiFetch<Item[]>('/items'),
+  });
   const warehouses = useQuery({
     queryKey: ['warehouses', 'active'],
     queryFn: () => apiFetch<Warehouse[]>('/warehouses'),
@@ -228,7 +257,9 @@ function DocFormBody({
     if (!itemId || !showPrice) return;
     const price = await lookupPrice(itemId, partnerId);
     setRows((rs) =>
-      rs.map((r) => (r.key === key && r.itemId === itemId && !r.priceTouched ? { ...r, unitPrice: price } : r)),
+      rs.map((r) =>
+        r.key === key && r.itemId === itemId && !r.priceTouched ? { ...r, unitPrice: price } : r,
+      ),
     );
   }
 
@@ -328,14 +359,21 @@ function DocFormBody({
         {source ? (
           <p className="text-sm text-muted-foreground">
             {TRADE_DOC_KIND_LABELS[source.kind]} {source.docNo}에서 만듭니다.
-            {full ? ' 줄은 그대로 옮기고 단가만 고칠 수 있습니다.' : ' 남은 수량까지 넘길 수 있습니다.'}
+            {full
+              ? ' 줄은 그대로 옮기고 단가만 고칠 수 있습니다.'
+              : ' 남은 수량까지 넘길 수 있습니다.'}
           </p>
         ) : null}
       </CardHeader>
       <CardContent className="grid gap-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <FormField id="doc-date" label="일자">
-            <Input id="doc-date" type="date" value={docDate} onChange={(e) => setDocDate(e.target.value)} />
+            <Input
+              id="doc-date"
+              type="date"
+              value={docDate}
+              onChange={(e) => setDocDate(e.target.value)}
+            />
           </FormField>
           {!stockDoc ? (
             <FormField id="doc-partner" label="거래처">
@@ -382,11 +420,20 @@ function DocFormBody({
           ) : null}
           {stockDoc ? null : isOrderKind(kind) ? (
             <FormField id="doc-due" label={kind === 'quote' ? '유효기한' : '납기'}>
-              <Input id="doc-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <Input
+                id="doc-due"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
             </FormField>
           ) : (
             <FormField id="doc-evidence" label="증빙">
-              <Select id="doc-evidence" value={evidenceType} onChange={(e) => setEvidenceType(e.target.value)}>
+              <Select
+                id="doc-evidence"
+                value={evidenceType}
+                onChange={(e) => setEvidenceType(e.target.value)}
+              >
                 {EVIDENCE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -410,7 +457,9 @@ function DocFormBody({
                 {showPrice ? (
                   <>
                     <TableHead className="w-36">{stockDoc ? '단가(원가)' : '단가'}</TableHead>
-                    <TableHead className="w-32 text-right">{stockDoc ? '금액' : '공급가액'}</TableHead>
+                    <TableHead className="w-32 text-right">
+                      {stockDoc ? '금액' : '공급가액'}
+                    </TableHead>
                   </>
                 ) : null}
                 {!stockDoc ? <TableHead className="w-28 text-right">부가세</TableHead> : null}
@@ -424,7 +473,9 @@ function DocFormBody({
                 const n = i + 1;
                 return (
                   <TableRow key={r.key}>
-                    <TableCell className="text-center tabular-nums text-muted-foreground">{n}</TableCell>
+                    <TableCell className="text-center tabular-nums text-muted-foreground">
+                      {n}
+                    </TableCell>
                     <TableCell>
                       <Combobox
                         aria-label={`${n}행 품목`}
@@ -446,7 +497,9 @@ function DocFormBody({
                         onChange={(e) => update(r.key, { qty: e.target.value })}
                       />
                       {r.maxQty != null && !full ? (
-                        <p className="mt-1 text-xs text-muted-foreground">최대 {formatQty(r.maxQty)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          최대 {formatQty(r.maxQty)}
+                        </p>
                       ) : null}
                     </TableCell>
                     {lotColumn ? (
@@ -480,10 +533,14 @@ function DocFormBody({
                           <WonInput
                             aria-label={`${n}행 단가`}
                             value={r.unitPrice}
-                            onValueChange={(v) => update(r.key, { unitPrice: v, priceTouched: true })}
+                            onValueChange={(v) =>
+                              update(r.key, { unitPrice: v, priceTouched: true })
+                            }
                           />
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{formatWon(a.supply)}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatWon(a.supply)}
+                        </TableCell>
                       </>
                     ) : null}
                     {!stockDoc ? (
@@ -511,9 +568,13 @@ function DocFormBody({
                   <TableCell colSpan={lotColumn ? 6 : 5} className="text-right font-medium">
                     합계 {formatWon(totals.supply + totals.vat)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatWon(totals.supply)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatWon(totals.supply)}
+                  </TableCell>
                   {!stockDoc ? (
-                    <TableCell className="text-right tabular-nums">{formatWon(totals.vat)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatWon(totals.vat)}
+                    </TableCell>
                   ) : null}
                   <TableCell />
                 </TableRow>
@@ -523,7 +584,11 @@ function DocFormBody({
         </div>
         {!full ? (
           <div>
-            <Button variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, emptyRow()])}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRows((rs) => [...rs, emptyRow()])}
+            >
               <Plus />줄 추가
             </Button>
           </div>
