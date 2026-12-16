@@ -204,10 +204,24 @@ export const STANDARD_ACCOUNTS: readonly StandardAccount[] = [
   // 매출원가
   A('451', '상품매출원가', 'cost_of_sales'),
   A('455', '제품매출원가', 'cost_of_sales'),
-  // 제조원가(500번대) — 생산 모듈(P4)에서 확장
+  // 제조원가(500번대): 재료비 501~502, 노무비 503~509, 경비 510~ (P4 원가계산이 재공품으로 대체)
   A('501', '원재료비', 'manufacturing_cost'),
   A('503', '급여(제조)', 'manufacturing_cost'),
+  A('504', '임금', 'manufacturing_cost'),
+  A('505', '상여금(제조)', 'manufacturing_cost'),
+  A('508', '퇴직급여(제조)', 'manufacturing_cost'),
   A('511', '복리후생비(제조)', 'manufacturing_cost'),
+  A('512', '여비교통비(제조)', 'manufacturing_cost'),
+  A('515', '가스수도료(제조)', 'manufacturing_cost'),
+  A('516', '전력비', 'manufacturing_cost'),
+  A('517', '세금과공과(제조)', 'manufacturing_cost'),
+  A('518', '감가상각비(제조)', 'manufacturing_cost'),
+  A('519', '지급임차료(제조)', 'manufacturing_cost'),
+  A('520', '수선비(제조)', 'manufacturing_cost'),
+  A('521', '보험료(제조)', 'manufacturing_cost'),
+  A('524', '운반비(제조)', 'manufacturing_cost'),
+  A('530', '소모품비(제조)', 'manufacturing_cost'),
+  A('531', '지급수수료(제조)', 'manufacturing_cost'),
   A('533', '외주가공비', 'manufacturing_cost'),
   // 판매비와관리비
   A('801', '급여', 'sga'),

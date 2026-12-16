@@ -110,3 +110,4 @@ export interface WorkOrderStep {
   startedOn: string | null;
   finishedOn: string | null;
 }
+export const COSTING_KEY = ['production', 'costing'];

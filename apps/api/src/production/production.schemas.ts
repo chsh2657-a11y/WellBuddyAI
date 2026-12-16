@@ -1,5 +1,7 @@
 import {
+  COSTING_BASES,
   ITEM_KINDS,
+  MonthSchema,
   PROCESS_KINDS,
   PRODUCTION_PLAN_STATUSES,
   STEP_STATUSES,
@@ -332,4 +334,96 @@ export const BoardRowSchema = z.object({
   item: ProductionItemSchema,
   receivedQty: z.number(),
   steps: z.array(StepSchema),
+});
+
+// ── 제조원가 계산·명세서 ─────────────────────────────────
+
+const CostingStatusSchema = z.object({
+  month: z.string(),
+  basis: z.enum(COSTING_BASES),
+  basisLabel: z.string(),
+  processingTotal: z.number(),
+  receiptCount: z.number().int(),
+  entry: z.object({ id: z.uuid(), number: z.string(), status: z.string() }).nullable(),
+  calculatedAt: z.string(),
+  calculatedByName: z.string().nullable(),
+  /** 계산한 뒤 가공비나 생산입고가 바뀌어 다시 계산해야 한다 */
+  stale: z.boolean(),
+});
+
+export const CostingListSchema = z.array(CostingStatusSchema);
+
+export const CostingPreviewSchema = z.object({
+  month: z.string(),
+  /** 500번대 계정별 순발생액(원가 대체 전표 제외) */
+  pool: z.array(
+    z.object({
+      accountId: z.uuid(),
+      code: z.string(),
+      name: z.string(),
+      amount: z.number(),
+      class: z.enum(['material', 'labor', 'overhead']),
+      classLabel: z.string(),
+    }),
+  ),
+  poolTotal: z.number(),
+  /** 그달 생산입고와 원가 구성 */
+  receipts: z.array(
+    z.object({
+      moveId: z.uuid(),
+      docId: z.uuid(),
+      docNo: z.string(),
+      date: z.string(),
+      item: ProductionItemSchema,
+      qty: z.number(),
+      material: z.number(),
+      outsourcing: z.number(),
+      allocated: z.number(),
+      total: z.number(),
+    }),
+  ),
+  costing: CostingStatusSchema.nullable(),
+});
+
+export const ProductCostSchema = z.array(
+  z.object({
+    item: ProductionItemSchema,
+    qty: z.number(),
+    material: z.number(),
+    outsourcing: z.number(),
+    allocated: z.number(),
+    total: z.number(),
+    unitCost: z.number(),
+  }),
+);
+
+export const MonthParamSchema = MonthSchema;
+
+export const CostStatementQuerySchema = z.object({ from: MonthSchema, to: MonthSchema });
+
+const StatementLineSchema = z.object({ code: z.string(), name: z.string(), amount: z.number() });
+
+export const CostStatementSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  material: z.object({
+    consumed: z.number(),
+    accounts: z.array(StatementLineSchema),
+    total: z.number(),
+  }),
+  labor: z.object({ accounts: z.array(StatementLineSchema), total: z.number() }),
+  overhead: z.object({
+    accounts: z.array(StatementLineSchema),
+    outsourcing: z.number(),
+    total: z.number(),
+  }),
+  totalManufacturing: z.number(),
+  openingWip: z.number(),
+  semiConsumed: z.number(),
+  subtotal: z.number(),
+  closingWip: z.number(),
+  otherTransfer: z.number(),
+  completed: z.number(),
+  /** 아직 재공품으로 대체하지 않은 가공비 */
+  unallocated: z.number(),
 });

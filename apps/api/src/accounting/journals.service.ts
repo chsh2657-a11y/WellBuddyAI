@@ -79,6 +79,7 @@ export const SYSTEM_SOURCES = new Set([
   'fx_revaluation',
   'note',
   'trade',
+  'production_costing',
 ]);
 
 const STATUS_LABEL: Record<JournalStatus, string> = {

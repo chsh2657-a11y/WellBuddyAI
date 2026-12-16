@@ -214,11 +214,14 @@ export class InventoryService {
     return [...all];
   }
 
-  /** 기준일까지의 재공품: 작업지시에 쌓인 자재·가공비 − 생산입고가 가져간 금액 */
+  /**
+   * 기준일까지의 재공품: 작업지시에 쌓인 자재·외주비·배부 가공비 − 생산입고가 가져간 금액.
+   * 배부 가공비는 원가 대체 전표(그달 말일)가 재공품에 넣으므로 그 달 말일부터 센다(월중에도 장부와 맞는다).
+   */
   async wipValueIn(tx: Transaction, asOf: string, groupId?: string): Promise<number> {
     const [row] = await tx
       .select({
-        value: sql<string>`coalesce(sum(-${stockMoves.amount} + case when ${stockMoves.costing} = 'derived' then ${stockMoves.directCost} + ${stockMoves.allocatedCost} else 0 end), 0)`,
+        value: sql<string>`coalesce(sum(-${stockMoves.amount} + case when ${stockMoves.costing} = 'derived' then ${stockMoves.directCost} + case when (date_trunc('month', ${stockMoves.moveDate}) + interval '1 month - 1 day')::date <= ${asOf}::date then ${stockMoves.allocatedCost} else 0 end else 0 end), 0)`,
       })
       .from(stockMoves)
       .where(

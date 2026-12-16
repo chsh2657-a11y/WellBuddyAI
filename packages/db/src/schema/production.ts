@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -16,6 +17,7 @@ import { createdAt, id, quantity, updatedAt } from './_columns.js';
 import { tenantIsolationPolicy } from './_rls.js';
 import { users } from './auth.js';
 import { companies } from './companies.js';
+import { journalEntries } from './journal.js';
 import { partners } from './accounting-master.js';
 import { items, tradeDocLines, warehouses } from './sales.js';
 
@@ -280,6 +282,37 @@ export const workOrderStepLogs = pgTable(
       'work_order_step_logs_qty_ck',
       sql`good_qty >= 0 and defect_qty >= 0 and good_qty + defect_qty > 0`,
     ),
+    tenantIsolationPolicy(),
+  ],
+);
+
+// ── 제조원가 계산(P4-08) ─────────────────────────────────
+
+/**
+ * 월별 제조원가 계산: 그달 500번대 가공비를 생산입고에 배부하고(stock_moves.allocated_cost)
+ * 원가 대체 전표((차) 재공품 / (대) 500번대)를 남긴다. 다시 계산하면 이전 전표를 역분개하고 바꿔 쓴다.
+ */
+export const productionCostings = pgTable(
+  'production_costings',
+  {
+    id: id(),
+    companyId: companyRef(),
+    /** YYYY-MM */
+    month: text().notNull(),
+    /** material: 재료비 비율, qty: 생산 수량 */
+    basis: text().$type<'material' | 'qty'>().notNull(),
+    processingTotal: bigint({ mode: 'number' }).notNull().default(0),
+    receiptCount: integer().notNull().default(0),
+    entryId: uuid().references(() => journalEntries.id, { onDelete: 'restrict' }),
+    /** 계산할 때의 가공비·배부 대상 요약(바뀌면 "다시 계산 필요") */
+    signature: text().notNull(),
+    calculatedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    calculatedAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('production_costings_month_uq').on(t.companyId, t.month),
+    check('production_costings_basis_ck', sql`basis in ('material', 'qty')`),
+    check('production_costings_month_ck', sql`month ~ '^[0-9]{4}-[0-9]{2}$'`),
     tenantIsolationPolicy(),
   ],
 );

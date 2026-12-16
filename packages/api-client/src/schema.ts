@@ -2836,6 +2836,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/production/costings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['CostingController_list'];
+    put?: never;
+    post: operations['CostingController_run'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/costings/{month}/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['CostingController_preview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/costings/{month}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['CostingController_cancel'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/costings/{month}/products': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['CostingController_products'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/production/cost-statement': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['CostingController_statement'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -17408,6 +17488,421 @@ export interface operations {
         };
       };
       /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CostingController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 월별 원가 계산 이력(다시 계산 필요 표시) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            month: string;
+            /** @enum {string} */
+            basis: 'material' | 'qty';
+            basisLabel: string;
+            processingTotal: number;
+            receiptCount: number;
+            entry: {
+              /** Format: uuid */
+              id: string;
+              number: string;
+              status: string;
+            } | null;
+            calculatedAt: string;
+            calculatedByName: string | null;
+            stale: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CostingController_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          month: string;
+          /**
+           * @default material
+           * @enum {string}
+           */
+          basis?: 'material' | 'qty';
+        };
+      };
+    };
+    responses: {
+      /** @description 원가 계산: 가공비를 생산입고에 배부하고 원가 대체 전표를 만든다(다시 하면 바꿔 쓴다) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            month: string;
+            pool: {
+              /** Format: uuid */
+              accountId: string;
+              code: string;
+              name: string;
+              amount: number;
+              /** @enum {string} */
+              class: 'material' | 'labor' | 'overhead';
+              classLabel: string;
+            }[];
+            poolTotal: number;
+            receipts: {
+              /** Format: uuid */
+              moveId: string;
+              /** Format: uuid */
+              docId: string;
+              docNo: string;
+              date: string;
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              qty: number;
+              material: number;
+              outsourcing: number;
+              allocated: number;
+              total: number;
+            }[];
+            costing: {
+              month: string;
+              /** @enum {string} */
+              basis: 'material' | 'qty';
+              basisLabel: string;
+              processingTotal: number;
+              receiptCount: number;
+              entry: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                status: string;
+              } | null;
+              calculatedAt: string;
+              calculatedByName: string | null;
+              stale: boolean;
+            } | null;
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CostingController_preview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 그달 500번대 가공비, 생산입고와 원가 구성, 계산 상태 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            month: string;
+            pool: {
+              /** Format: uuid */
+              accountId: string;
+              code: string;
+              name: string;
+              amount: number;
+              /** @enum {string} */
+              class: 'material' | 'labor' | 'overhead';
+              classLabel: string;
+            }[];
+            poolTotal: number;
+            receipts: {
+              /** Format: uuid */
+              moveId: string;
+              /** Format: uuid */
+              docId: string;
+              docNo: string;
+              date: string;
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              qty: number;
+              material: number;
+              outsourcing: number;
+              allocated: number;
+              total: number;
+            }[];
+            costing: {
+              month: string;
+              /** @enum {string} */
+              basis: 'material' | 'qty';
+              basisLabel: string;
+              processingTotal: number;
+              receiptCount: number;
+              entry: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                status: string;
+              } | null;
+              calculatedAt: string;
+              calculatedByName: string | null;
+              stale: boolean;
+            } | null;
+          };
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CostingController_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 원가 계산 취소(배부를 되돌리고 전표 역분개) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            month: string;
+            pool: {
+              /** Format: uuid */
+              accountId: string;
+              code: string;
+              name: string;
+              amount: number;
+              /** @enum {string} */
+              class: 'material' | 'labor' | 'overhead';
+              classLabel: string;
+            }[];
+            poolTotal: number;
+            receipts: {
+              /** Format: uuid */
+              moveId: string;
+              /** Format: uuid */
+              docId: string;
+              docNo: string;
+              date: string;
+              item: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                spec: string | null;
+                unit: string;
+                /** @enum {string} */
+                kind: 'goods' | 'product' | 'material' | 'service';
+                isActive: boolean;
+              };
+              qty: number;
+              material: number;
+              outsourcing: number;
+              allocated: number;
+              total: number;
+            }[];
+            costing: {
+              month: string;
+              /** @enum {string} */
+              basis: 'material' | 'qty';
+              basisLabel: string;
+              processingTotal: number;
+              receiptCount: number;
+              entry: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                status: string;
+              } | null;
+              calculatedAt: string;
+              calculatedByName: string | null;
+              stale: boolean;
+            } | null;
+          };
+        };
+      };
+      /** @description 권한 필요: production (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CostingController_products: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 제품별 원가: 재료비·외주가공비·배부 가공비·단위원가 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            item: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              spec: string | null;
+              unit: string;
+              /** @enum {string} */
+              kind: 'goods' | 'product' | 'material' | 'service';
+              isActive: boolean;
+            };
+            qty: number;
+            material: number;
+            outsourcing: number;
+            allocated: number;
+            total: number;
+            unitCost: number;
+          }[];
+        };
+      };
+      /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CostingController_statement: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 제조원가명세서(월 단위 기간) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            from: string;
+            to: string;
+            material: {
+              consumed: number;
+              accounts: {
+                code: string;
+                name: string;
+                amount: number;
+              }[];
+              total: number;
+            };
+            labor: {
+              accounts: {
+                code: string;
+                name: string;
+                amount: number;
+              }[];
+              total: number;
+            };
+            overhead: {
+              accounts: {
+                code: string;
+                name: string;
+                amount: number;
+              }[];
+              outsourcing: number;
+              total: number;
+            };
+            totalManufacturing: number;
+            openingWip: number;
+            semiConsumed: number;
+            subtotal: number;
+            closingWip: number;
+            otherTransfer: number;
+            completed: number;
+            unallocated: number;
+          };
+        };
+      };
+      /** @description 권한 필요: production (read) */
       403: {
         headers: {
           [name: string]: unknown;

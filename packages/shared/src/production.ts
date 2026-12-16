@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MonthSchema } from './assets.js';
 import { IsoDateSchema, WonSchema } from './journal.js';
 import { NonNegativeQuantitySchema, QuantitySchema } from './sales.js';
 
@@ -227,3 +228,18 @@ export type StepLogInput = z.infer<typeof StepLogInputSchema>;
 
 export const StepUpdateSchema = z.object({ status: z.enum(STEP_STATUSES) });
 export type StepUpdateInput = z.infer<typeof StepUpdateSchema>;
+
+// ── 제조원가 계산(P4-08) ─────────────────────────────────
+
+export const COSTING_BASES = ['material', 'qty'] as const;
+export type CostingBasis = (typeof COSTING_BASES)[number];
+export const COSTING_BASIS_LABELS: Record<CostingBasis, string> = {
+  material: '재료비 비율',
+  qty: '생산 수량',
+};
+
+export const CostingRunSchema = z.object({
+  month: MonthSchema,
+  basis: z.enum(COSTING_BASES).default('material'),
+});
+export type CostingRunInput = z.infer<typeof CostingRunSchema>;
