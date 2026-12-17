@@ -7,6 +7,6 @@ import { InvitationsService } from './invitations.service.js';
 @Module({
   controllers: [CompaniesController],
   providers: [CompaniesService, InvitationsService, BusinessPlacesImport],
-  exports: [CompaniesService],
+  exports: [CompaniesService, InvitationsService],
 })
 export class CompaniesModule {}

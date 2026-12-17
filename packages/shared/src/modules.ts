@@ -11,7 +11,7 @@ export const MODULES = [
   { key: 'sales', label: '영업·구매·재고', phase: 'P3', available: true, required: false },
   { key: 'production', label: '생산', phase: 'P4', available: true, required: false },
   { key: 'approval', label: '전자결재', phase: 'P5', available: false, required: false },
-  { key: 'hr', label: '인사·그룹웨어', phase: 'P5', available: false, required: false },
+  { key: 'hr', label: '인사·그룹웨어', phase: 'P5', available: true, required: false },
   { key: 'attendance', label: '근태', phase: 'P6', available: false, required: false },
   { key: 'payroll', label: '급여', phase: 'P7', available: false, required: false },
   { key: 'tax', label: '부가세·결산', phase: 'P8', available: false, required: false },

@@ -1,6 +1,7 @@
 import type { NormalBalance, StatementGroup } from '@wellbuddy/accounting-core';
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -14,6 +15,7 @@ import {
 import { createdAt, id, updatedAt } from './_columns.js';
 import { tenantIsolationPolicy } from './_rls.js';
 import { companies } from './companies.js';
+import { employees } from './hr.js';
 
 const companyRef = () =>
   uuid()
@@ -109,11 +111,17 @@ export const departments = pgTable(
     code: text().notNull(),
     name: text().notNull(),
     isActive: boolean().notNull().default(true),
+    /** 조직도(P5-02): 상위 부서·부서장·같은 단계 안 순서 */
+    parentId: uuid().references((): AnyPgColumn => departments.id, { onDelete: 'restrict' }),
+    headEmployeeId: uuid().references((): AnyPgColumn => employees.id, { onDelete: 'set null' }),
+    sortOrder: integer().notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     uniqueIndex('departments_company_code_uq').on(t.companyId, t.code),
+    index('departments_parent_idx').on(t.parentId),
+    check('departments_parent_ck', sql`parent_id is null or parent_id <> id`),
     tenantIsolationPolicy(),
   ],
 );

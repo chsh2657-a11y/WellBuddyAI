@@ -25,6 +25,7 @@ import { EvidenceModule } from './evidence/evidence.module.js';
 import { ProductionModule } from './production/production.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { FilesModule } from './files/files.module.js';
+import { HrModule } from './hr/hr.module.js';
 import { HealthController } from './health/health.controller.js';
 import { ImportsModule } from './imports/imports.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
@@ -68,6 +69,7 @@ export class AppModule implements NestModule {
         AutoJournalModule,
         SalesModule,
         ProductionModule,
+        HrModule,
       ],
       controllers: [HealthController],
       providers: [

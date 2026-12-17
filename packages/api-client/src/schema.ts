@@ -2916,6 +2916,214 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/hr/employees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HrController_list'];
+    put?: never;
+    post: operations['HrController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/employees/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HrController_get'];
+    put?: never;
+    post?: never;
+    delete: operations['HrController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['HrController_update'];
+    trace?: never;
+  };
+  '/api/hr/employees/{id}/sensitive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HrController_sensitive'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/employees/{id}/dependents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['HrController_addDependent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/employees/{id}/dependents/{dependentId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['HrController_removeDependent'];
+    options?: never;
+    head?: never;
+    patch: operations['HrController_updateDependent'];
+    trace?: never;
+  };
+  '/api/hr/employees/{id}/actions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['HrController_addAction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/employees/{id}/actions/{actionId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['HrController_cancelAction'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/employees/{id}/invite': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['HrController_invite'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/actions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HrController_actions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HrController_members'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/org': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HrController_org'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/departments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['HrController_createDepartment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/hr/departments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['HrController_updateDepartment'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -17903,6 +18111,1537 @@ export interface operations {
         };
       };
       /** @description 권한 필요: production (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_list: {
+    parameters: {
+      query?: {
+        status?: 'active' | 'on_leave' | 'resigned' | 'all';
+        departmentId?: string;
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 사원 목록(이름 순) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          empNo?: string | null;
+          name: string;
+          /** Format: uuid */
+          userId?: string | null;
+          /** Format: date */
+          hireDate: string;
+          phone?: string | null;
+          email?: string | null;
+          address?: string | null;
+          residentNo?: string | null;
+          bankName?: string | null;
+          bankAccount?: string | null;
+          accountHolder?: string | null;
+          /**
+           * @default regular
+           * @enum {string}
+           */
+          employmentType?: 'regular' | 'contract' | 'daily';
+          /** Format: date */
+          contractStart?: string | null;
+          /** Format: date */
+          contractEnd?: string | null;
+          /**
+           * @default monthly
+           * @enum {string}
+           */
+          payType?: 'monthly' | 'hourly';
+          baseSalary?: number | null;
+          weeklyHours?: number | null;
+          memo?: string | null;
+          /** Format: uuid */
+          departmentId?: string | null;
+          position?: string | null;
+          title?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 사원 등록(사번을 비우면 E0001 …) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 인사카드(개인정보·근로계약은 인사 관리 권한이나 본인일 때만) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          empNo?: string | null;
+          name?: string;
+          /** Format: uuid */
+          userId?: string | null;
+          /** Format: date */
+          hireDate?: string;
+          phone?: string | null;
+          email?: string | null;
+          address?: string | null;
+          residentNo?: string | null;
+          bankName?: string | null;
+          bankAccount?: string | null;
+          accountHolder?: string | null;
+          /** @enum {string} */
+          employmentType?: 'regular' | 'contract' | 'daily';
+          /** Format: date */
+          contractStart?: string | null;
+          /** Format: date */
+          contractEnd?: string | null;
+          /** @enum {string} */
+          payType?: 'monthly' | 'hourly';
+          baseSalary?: number | null;
+          weeklyHours?: number | null;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 인사카드 수정(부서·직급·직책은 인사발령으로) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_sensitive: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 주민등록번호·계좌번호 원문(감사로그를 남긴다) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            residentNo: string | null;
+            bankAccount: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              residentNo: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_addDependent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+          name: string;
+          residentNo?: string | null;
+          /** @default false */
+          disabled?: boolean;
+          /** @default true */
+          livesTogether?: boolean;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 부양가족 추가 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_removeDependent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        dependentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 부양가족 삭제 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_updateDependent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        dependentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          relation?: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+          name?: string;
+          residentNo?: string | null;
+          disabled?: boolean;
+          livesTogether?: boolean;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 부양가족 수정 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_addAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: date */
+          actionDate: string;
+          /** @enum {string} */
+          kind: 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+          /** Format: uuid */
+          toDepartmentId?: string | null;
+          toPosition?: string | null;
+          toTitle?: string | null;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 인사발령(발령일이 오면 부서·직급·직책·상태에 반영) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_cancelAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        actionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 마지막 인사발령 취소(이전 값으로 되돌린다) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            empNo: string;
+            name: string;
+            position: string | null;
+            title: string | null;
+            department: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            /** @enum {string} */
+            status: 'active' | 'on_leave' | 'resigned';
+            statusLabel: string;
+            hireDate: string;
+            resignDate: string | null;
+            phone: string | null;
+            email: string | null;
+            linked: boolean;
+            restricted: boolean;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+            } | null;
+            birthDate: string | null;
+            /** @enum {string|null} */
+            gender: 'M' | 'F' | null;
+            residentNoMasked: string | null;
+            address: string | null;
+            bankName: string | null;
+            bankAccountMasked: string | null;
+            accountHolder: string | null;
+            /** @enum {string|null} */
+            employmentType: 'regular' | 'contract' | 'daily' | null;
+            contractStart: string | null;
+            contractEnd: string | null;
+            /** @enum {string|null} */
+            payType: 'monthly' | 'hourly' | null;
+            baseSalary: number | null;
+            weeklyHours: number | null;
+            memo: string | null;
+            dependents: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              relation: 'spouse' | 'child' | 'parent' | 'grandparent' | 'sibling' | 'other';
+              relationLabel: string;
+              name: string;
+              birthDate: string | null;
+              residentNoMasked: string | null;
+              disabled: boolean;
+              livesTogether: boolean;
+              memo: string | null;
+            }[];
+            actions: {
+              /** Format: uuid */
+              id: string;
+              employee: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              };
+              actionDate: string;
+              /** @enum {string} */
+              kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+              kindLabel: string;
+              fromDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              toDepartment: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+              } | null;
+              fromPosition: string | null;
+              toPosition: string | null;
+              fromTitle: string | null;
+              toTitle: string | null;
+              /** @enum {string|null} */
+              fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+              /** @enum {string|null} */
+              toStatus: 'active' | 'on_leave' | 'resigned' | null;
+              applied: boolean;
+              memo: string | null;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_invite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * @default employee
+           * @enum {string}
+           */
+          role?: 'employee' | 'approver';
+        };
+      };
+    };
+    responses: {
+      /** @description 로그인 주기: 이미 구성원이면 연결, 아니면 초대 메일 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            result: 'linked' | 'invited';
+            email: string;
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_actions: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 인사발령 대장(최근 순) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            employee: {
+              /** Format: uuid */
+              id: string;
+              empNo: string;
+              name: string;
+              position: string | null;
+              title: string | null;
+            };
+            actionDate: string;
+            /** @enum {string} */
+            kind: 'hire' | 'transfer' | 'promotion' | 'leave' | 'return' | 'resign';
+            kindLabel: string;
+            fromDepartment: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            toDepartment: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            } | null;
+            fromPosition: string | null;
+            toPosition: string | null;
+            fromTitle: string | null;
+            toTitle: string | null;
+            /** @enum {string|null} */
+            fromStatus: 'active' | 'on_leave' | 'resigned' | null;
+            /** @enum {string|null} */
+            toStatus: 'active' | 'on_leave' | 'resigned' | null;
+            applied: boolean;
+            memo: string | null;
+            createdAt: string;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_members: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 사원과 연결할 수 있는 회사 구성원 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            email: string;
+            /** @enum {string} */
+            role: 'owner' | 'admin' | 'accountant' | 'approver' | 'employee';
+            employee: {
+              /** Format: uuid */
+              id: string;
+              empNo: string;
+              name: string;
+              position: string | null;
+              title: string | null;
+            } | null;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_org: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 조직도(부서 계층·부서장·소속 사원) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            departments: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              /** Format: uuid */
+              parentId: string | null;
+              sortOrder: number;
+              isActive: boolean;
+              head: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              } | null;
+              employees: {
+                /** Format: uuid */
+                id: string;
+                empNo: string;
+                name: string;
+                position: string | null;
+                title: string | null;
+              }[];
+            }[];
+            unassigned: {
+              /** Format: uuid */
+              id: string;
+              empNo: string;
+              name: string;
+              position: string | null;
+              title: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_createDepartment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          code?: string | null;
+          name: string;
+          /** Format: uuid */
+          parentId?: string | null;
+          /** Format: uuid */
+          headEmployeeId?: string | null;
+          /** @default 0 */
+          sortOrder?: number;
+          /** @default true */
+          isActive?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 부서 추가(코드를 비우면 D01 …) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HrController_updateDepartment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          code?: string | null;
+          name?: string;
+          /** Format: uuid */
+          parentId?: string | null;
+          /** Format: uuid */
+          headEmployeeId?: string | null;
+          sortOrder?: number;
+          isActive?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 부서 수정(상위 부서·부서장·순서·사용 여부) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+          };
+        };
+      };
+      /** @description 권한 필요: hr (write) */
       403: {
         headers: {
           [name: string]: unknown;

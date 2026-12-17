@@ -9,6 +9,7 @@ import { AppException } from '../common/errors.js';
 import { requireCompanyContext } from '../common/request-context.js';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
 import { DbService } from '../db/db.service.js';
+import { linkEmployeeByEmailIn } from '../hr/link.js';
 import { JobsService } from '../jobs/jobs.service.js';
 import type { MailMessage } from '../mail/mail.service.js';
 import { renderMail } from '../mail/templates.js';
@@ -215,6 +216,8 @@ export class InvitationsService {
         .update(invitations)
         .set({ acceptedAt: new Date() })
         .where(eq(invitations.id, row.id));
+      // 인사카드에 같은 이메일의 사원이 있으면 로그인과 연결한다(P5-01)
+      await linkEmployeeByEmailIn(tx, row.company_id, userId, row.email);
       await this.audit.record(
         {
           action: 'invitation.accept',

@@ -8,6 +8,7 @@ export * from './cash.js';
 export * from './company.js';
 export * from './evidence.js';
 export * from './fx.js';
+export * from './hr.js';
 export * from './integrations.js';
 export * from './journal.js';
 export * from './modules.js';

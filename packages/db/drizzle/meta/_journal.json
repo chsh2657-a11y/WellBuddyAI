@@ -211,6 +211,13 @@
       "when": 1797410203257,
       "tag": "0029_production_costings",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797471288021,
+      "tag": "0030_hr",
+      "breakpoints": true
     }
   ]
 }

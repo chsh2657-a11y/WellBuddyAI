@@ -12,3 +12,11 @@ export function isUniqueViolation(e: unknown): boolean {
 export function isForeignKeyViolation(e: unknown): boolean {
   return pgCode(e) === '23503';
 }
+
+/** 위반한 제약 이름(고유·외래키·체크) */
+export function violatedConstraint(e: unknown): string | undefined {
+  return (
+    (e as { cause?: { constraint?: string } }).cause?.constraint ??
+    (e as { constraint?: string }).constraint
+  );
+}

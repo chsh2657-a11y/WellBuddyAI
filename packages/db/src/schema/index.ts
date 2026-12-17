@@ -6,6 +6,7 @@ export * from './cash.js';
 export * from './companies.js';
 export * from './evidence.js';
 export * from './fx.js';
+export * from './hr.js';
 export * from './journal.js';
 export * from './notes.js';
 export * from './production.js';
