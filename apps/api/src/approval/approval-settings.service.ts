@@ -11,7 +11,6 @@ import {
   employees,
   rolePermissions,
   type Transaction,
-  users,
 } from '@wellbuddy/db';
 import {
   APPROVAL_FORM_KIND_LABELS,
@@ -36,6 +35,7 @@ import { isForeignKeyViolation } from '../common/db-errors.js';
 import { AppException } from '../common/errors.js';
 import { requireCompanyContext } from '../common/request-context.js';
 import { DbService } from '../db/db.service.js';
+import { type PersonBrief, peopleIn } from '../hr/people.js';
 import { type OrgSnapshot, pickRule, resolveLine } from './engine/line.js';
 
 /** 전결 규정도 양식 기본 결재선도 없을 때: 부서장 결재 한 단계 */
@@ -44,14 +44,7 @@ const FALLBACK_LINE: LineStep[] = [
 ];
 
 /** 사람 요약(결재선·결재함 표시) */
-export interface PersonBrief {
-  id: string;
-  name: string;
-  email: string;
-  position: string | null;
-  title: string | null;
-  department: string | null;
-}
+export type { PersonBrief } from '../hr/people.js';
 
 /**
  * 전자결재 설정(P5-03·04·05): 결재 양식, 결재선 템플릿, 전결 규정과 결재선 배정.
@@ -423,27 +416,7 @@ export class ApprovalSettingsService {
 
   /** 사용자 요약(인사카드가 있으면 직급·직책·부서) */
   async peopleIn(tx: Transaction, userIds: string[]): Promise<Map<string, PersonBrief>> {
-    const ids = [...new Set(userIds)];
-    if (!ids.length) return new Map();
-    const rows = await tx
-      .select({ u: users, e: employees, d: departments })
-      .from(users)
-      .leftJoin(employees, eq(employees.userId, users.id))
-      .leftJoin(departments, eq(departments.id, employees.departmentId))
-      .where(inArray(users.id, ids));
-    return new Map(
-      rows.map(({ u, e, d }) => [
-        u.id,
-        {
-          id: u.id,
-          name: e?.name ?? u.name,
-          email: u.email,
-          position: e?.position ?? null,
-          title: e?.title ?? null,
-          department: d?.name ?? null,
-        },
-      ]),
-    );
+    return peopleIn(tx, userIds);
   }
 
   /** 조직 정보: 부서 상위·부서장(로그인 사용자), 대표 관리자, 결재할 수 있는 구성원 */

@@ -3604,6 +3604,214 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/groupware/boards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GroupwareController_listBoards'];
+    put?: never;
+    post: operations['GroupwareController_createBoard'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/boards/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['GroupwareController_updateBoard'];
+    trace?: never;
+  };
+  '/api/groupware/posts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GroupwareController_listPosts'];
+    put?: never;
+    post: operations['GroupwareController_createPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/posts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GroupwareController_getPost'];
+    put?: never;
+    post?: never;
+    delete: operations['GroupwareController_removePost'];
+    options?: never;
+    head?: never;
+    patch: operations['GroupwareController_updatePost'];
+    trace?: never;
+  };
+  '/api/groupware/posts/{id}/comments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['GroupwareController_addComment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/comments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['GroupwareController_removeComment'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/calendar': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GroupwareController_listCalendar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['GroupwareController_createEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/events/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['GroupwareController_removeEvent'];
+    options?: never;
+    head?: never;
+    patch: operations['GroupwareController_updateEvent'];
+    trace?: never;
+  };
+  '/api/groupware/people': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GroupwareController_people'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/tasks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GroupwareController_listTasks'];
+    put?: never;
+    post: operations['GroupwareController_createTask'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/groupware/tasks/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GroupwareController_getTask'];
+    put?: never;
+    post?: never;
+    delete: operations['GroupwareController_removeTask'];
+    options?: never;
+    head?: never;
+    patch: operations['GroupwareController_updateTask'];
+    trace?: never;
+  };
+  '/api/groupware/tasks/{id}/comments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['GroupwareController_addTaskComment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -23137,6 +23345,1107 @@ export interface operations {
         };
       };
       /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_listBoards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 게시판 목록(처음 부르면 공지사항·자유게시판을 만든다) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            code: string | null;
+            name: string;
+            /** @enum {string} */
+            kind: 'notice' | 'general';
+            sortOrder: number;
+            isActive: boolean;
+            postCount: number;
+            canWrite: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_createBoard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          name: string;
+          /**
+           * @default general
+           * @enum {string}
+           */
+          kind?: 'notice' | 'general';
+          /** @default 0 */
+          sortOrder?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description 게시판 추가 → 전체 목록 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            code: string | null;
+            name: string;
+            /** @enum {string} */
+            kind: 'notice' | 'general';
+            sortOrder: number;
+            isActive: boolean;
+            postCount: number;
+            canWrite: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_updateBoard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          name?: string;
+          /** @enum {string} */
+          kind?: 'notice' | 'general';
+          sortOrder?: number;
+          isActive?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 게시판 수정(이름·종류·순서·사용) → 전체 목록 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            code: string | null;
+            name: string;
+            /** @enum {string} */
+            kind: 'notice' | 'general';
+            sortOrder: number;
+            isActive: boolean;
+            postCount: number;
+            canWrite: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_listPosts: {
+    parameters: {
+      query?: {
+        boardId?: string;
+        kind?: 'notice' | 'general';
+        q?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 글 목록(상단 고정 먼저, 최신순). kind=notice 면 공지 게시판 글만 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boardId: string;
+            boardName: string;
+            /** @enum {string} */
+            boardKind: 'notice' | 'general';
+            title: string;
+            pinned: boolean;
+            author: string | null;
+            createdAt: string;
+            commentCount: number;
+            readCount: number;
+            read: boolean;
+            attachmentCount: number;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_createPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          boardId: string;
+          title: string;
+          body: string;
+          /** @default false */
+          pinned?: boolean;
+          attachmentIds?: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description 글쓰기(공지 게시판·상단 고정은 인사 관리 권한) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boardId: string;
+            boardName: string;
+            /** @enum {string} */
+            boardKind: 'notice' | 'general';
+            title: string;
+            body: string;
+            pinned: boolean;
+            author: string | null;
+            createdAt: string;
+            updatedAt: string;
+            readCount: number;
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+              canDelete: boolean;
+            }[];
+            my: {
+              canEdit: boolean;
+              canDelete: boolean;
+              canPin: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_getPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 글 보기(읽음 표시) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boardId: string;
+            boardName: string;
+            /** @enum {string} */
+            boardKind: 'notice' | 'general';
+            title: string;
+            body: string;
+            pinned: boolean;
+            author: string | null;
+            createdAt: string;
+            updatedAt: string;
+            readCount: number;
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+              canDelete: boolean;
+            }[];
+            my: {
+              canEdit: boolean;
+              canDelete: boolean;
+              canPin: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_removePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_updatePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          title?: string;
+          body?: string;
+          pinned?: boolean;
+          attachmentIds?: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description 글 고치기(쓴 사람) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boardId: string;
+            boardName: string;
+            /** @enum {string} */
+            boardKind: 'notice' | 'general';
+            title: string;
+            body: string;
+            pinned: boolean;
+            author: string | null;
+            createdAt: string;
+            updatedAt: string;
+            readCount: number;
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+              canDelete: boolean;
+            }[];
+            my: {
+              canEdit: boolean;
+              canDelete: boolean;
+              canPin: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_addComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          body: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 댓글 달기(글쓴이에게 알림) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boardId: string;
+            boardName: string;
+            /** @enum {string} */
+            boardKind: 'notice' | 'general';
+            title: string;
+            body: string;
+            pinned: boolean;
+            author: string | null;
+            createdAt: string;
+            updatedAt: string;
+            readCount: number;
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+              canDelete: boolean;
+            }[];
+            my: {
+              canEdit: boolean;
+              canDelete: boolean;
+              canPin: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_removeComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_listCalendar: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+        sales?: 'true' | 'false';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 기간의 일정: 회사·부서·내 일정 + 승인된 휴가 (+ sales=true 면 영업 일정) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            source: 'event' | 'leave' | 'sales';
+            title: string;
+            startDate: string;
+            endDate: string;
+            startTime: string | null;
+            endTime: string | null;
+            /** @enum {string} */
+            scope: 'company' | 'department' | 'personal';
+            /** Format: uuid */
+            departmentId: string | null;
+            departmentName: string | null;
+            location: string | null;
+            memo: string | null;
+            owner: string | null;
+            link: string | null;
+            canEdit: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_createEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          title: string;
+          /** Format: date */
+          startDate: string;
+          /** Format: date */
+          endDate: string;
+          startTime?: string | null;
+          endTime?: string | null;
+          /**
+           * @default personal
+           * @enum {string}
+           */
+          scope?: 'company' | 'department' | 'personal';
+          /** Format: uuid */
+          departmentId?: string | null;
+          location?: string | null;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 일정 등록 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_removeEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_updateEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          title: string;
+          /** Format: date */
+          startDate: string;
+          /** Format: date */
+          endDate: string;
+          startTime?: string | null;
+          endTime?: string | null;
+          /**
+           * @default personal
+           * @enum {string}
+           */
+          scope?: 'company' | 'department' | 'personal';
+          /** Format: uuid */
+          departmentId?: string | null;
+          location?: string | null;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 일정 고치기(전체 내용) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_people: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 업무를 맡길 수 있는 구성원(이름순) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            position: string | null;
+            title: string | null;
+            department: string | null;
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_listTasks: {
+    parameters: {
+      query?: {
+        box?: 'mine' | 'requested' | 'all';
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 업무 목록: 내 업무·요청한 업무·전체(인사 관리). 마감 → 우선순위 순 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            status: 'todo' | 'doing' | 'done';
+            /** @enum {string} */
+            priority: 'low' | 'normal' | 'high';
+            dueDate: string | null;
+            overdue: boolean;
+            assignee: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            requester: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            commentCount: number;
+            completedAt: string | null;
+            createdAt: string;
+            my: {
+              canEdit: boolean;
+              canChangeStatus: boolean;
+              canDelete: boolean;
+            };
+          }[];
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_createTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          title: string;
+          description?: string | null;
+          /** Format: uuid */
+          assigneeUserId: string;
+          /** Format: date */
+          dueDate?: string | null;
+          /**
+           * @default normal
+           * @enum {string}
+           */
+          priority?: 'low' | 'normal' | 'high';
+        };
+      };
+    };
+    responses: {
+      /** @description 업무 맡기기(담당자에게 알림) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            status: 'todo' | 'doing' | 'done';
+            /** @enum {string} */
+            priority: 'low' | 'normal' | 'high';
+            dueDate: string | null;
+            overdue: boolean;
+            assignee: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            requester: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            commentCount: number;
+            completedAt: string | null;
+            createdAt: string;
+            my: {
+              canEdit: boolean;
+              canChangeStatus: boolean;
+              canDelete: boolean;
+            };
+            description: string | null;
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_getTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 업무 보기(요청자·담당자·인사 관리) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            status: 'todo' | 'doing' | 'done';
+            /** @enum {string} */
+            priority: 'low' | 'normal' | 'high';
+            dueDate: string | null;
+            overdue: boolean;
+            assignee: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            requester: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            commentCount: number;
+            completedAt: string | null;
+            createdAt: string;
+            my: {
+              canEdit: boolean;
+              canChangeStatus: boolean;
+              canDelete: boolean;
+            };
+            description: string | null;
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_removeTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_updateTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          title?: string;
+          description?: string | null;
+          /** Format: uuid */
+          assigneeUserId?: string;
+          /** Format: date */
+          dueDate?: string | null;
+          /** @enum {string} */
+          priority?: 'low' | 'normal' | 'high';
+          /** @enum {string} */
+          status?: 'todo' | 'doing' | 'done';
+        };
+      };
+    };
+    responses: {
+      /** @description 업무 고치기: 내용·담당자·마감은 요청자, 상태는 담당자·요청자(상대에게 알림) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            status: 'todo' | 'doing' | 'done';
+            /** @enum {string} */
+            priority: 'low' | 'normal' | 'high';
+            dueDate: string | null;
+            overdue: boolean;
+            assignee: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            requester: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            commentCount: number;
+            completedAt: string | null;
+            createdAt: string;
+            my: {
+              canEdit: boolean;
+              canChangeStatus: boolean;
+              canDelete: boolean;
+            };
+            description: string | null;
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GroupwareController_addTaskComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          body: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 업무 댓글(상대에게 알림) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            status: 'todo' | 'doing' | 'done';
+            /** @enum {string} */
+            priority: 'low' | 'normal' | 'high';
+            dueDate: string | null;
+            overdue: boolean;
+            assignee: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            requester: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              department: string | null;
+            } | null;
+            commentCount: number;
+            completedAt: string | null;
+            createdAt: string;
+            my: {
+              canEdit: boolean;
+              canChangeStatus: boolean;
+              canDelete: boolean;
+            };
+            description: string | null;
+            comments: {
+              /** Format: uuid */
+              id: string;
+              author: string | null;
+              body: string;
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: hr (read) */
       403: {
         headers: {
           [name: string]: unknown;

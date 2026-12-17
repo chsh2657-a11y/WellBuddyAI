@@ -8,6 +8,9 @@ export const HR_TABS = [
   { href: '/hr/employees', label: '사원' },
   { href: '/hr/org', label: '조직도' },
   { href: '/hr/actions', label: '인사발령' },
+  { href: '/hr/boards', label: '게시판' },
+  { href: '/hr/calendar', label: '일정' },
+  { href: '/hr/tasks', label: '업무관리' },
 ];
 
 export function HrTabs() {

@@ -9,6 +9,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccessModule } from './access/access.module.js';
 import { AccountingModule } from './accounting/accounting.module.js';
 import { ApprovalModule } from './approval/approval.module.js';
+import { GroupwareModule } from './groupware/groupware.module.js';
 import { AuditInterceptor } from './audit/audit.interceptor.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthGuard, PermissionGuard } from './auth/auth.guard.js';
@@ -76,6 +77,7 @@ export class AppModule implements NestModule {
         ProductionModule,
         HrModule,
         ApprovalModule,
+        GroupwareModule,
         ...(testHooks ? [TestHooksModule] : []),
       ],
       controllers: [HealthController],

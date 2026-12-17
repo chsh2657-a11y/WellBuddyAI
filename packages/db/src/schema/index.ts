@@ -14,3 +14,4 @@ export * from './production.js';
 export * from './system.js';
 export * from './auto-journal.js';
 export * from './sales.js';
+export * from './groupware.js';

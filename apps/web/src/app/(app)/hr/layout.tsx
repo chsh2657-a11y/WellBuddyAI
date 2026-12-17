@@ -8,7 +8,7 @@ export default function HrLayout({ children }: { children: ReactNode }) {
       <div className="print:hidden">
         <PageHeader
           title="인사·그룹웨어"
-          description="사원 인사카드와 조직도, 인사발령을 관리합니다."
+          description="사원 인사카드·조직도·인사발령, 게시판·일정·업무관리를 씁니다."
         />
         <HrTabs />
       </div>

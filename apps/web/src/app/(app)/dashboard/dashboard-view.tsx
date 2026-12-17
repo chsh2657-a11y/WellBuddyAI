@@ -168,6 +168,100 @@ function SalesScheduleCard() {
   );
 }
 
+interface NoticeRow {
+  id: string;
+  title: string;
+  pinned: boolean;
+  read: boolean;
+  createdAt: string;
+}
+
+/** 공지사항(P5-11): 공지 게시판 최근 글, 상단 고정 먼저 */
+function NoticesCard() {
+  const notices = useQuery({
+    queryKey: ['groupware', 'posts', 'notices'],
+    queryFn: () => apiFetch<NoticeRow[]>('/groupware/posts?kind=notice&limit=5'),
+  });
+  return (
+    <Card aria-label="공지사항">
+      <CardHeader className="flex-row items-center gap-3">
+        <CardTitle className="text-base">공지사항</CardTitle>
+        <Button asChild size="sm" variant="outline" className="ml-auto">
+          <Link href="/hr/boards">게시판</Link>
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {notices.data?.length ? (
+          <ul className="grid gap-1.5 text-sm">
+            {notices.data.map((n) => (
+              <li key={n.id} className="flex items-center gap-2">
+                {n.pinned ? <Badge variant="warning">고정</Badge> : null}
+                <Link
+                  href={`/hr/boards/posts/${n.id}`}
+                  className={n.read ? 'hover:underline' : 'font-semibold hover:underline'}
+                >
+                  {n.title}
+                </Link>
+                <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                  {n.createdAt.slice(0, 10)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">공지가 없습니다.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** 내 할 일: 결재 대기(P5-07)·내 업무(P5-13) */
+function MyWorkCard({ approval, tasks }: { approval: boolean; tasks: boolean }) {
+  const counts = useQuery({
+    queryKey: ['approval', 'counts'],
+    queryFn: () => apiFetch<{ pending: number; ccUnread: number }>('/approval/inbox/counts'),
+    enabled: approval,
+  });
+  const mine = useQuery({
+    queryKey: ['groupware', 'tasks', 'mine'],
+    queryFn: () => apiFetch<{ status: string; overdue: boolean }[]>('/groupware/tasks?box=mine'),
+    enabled: tasks,
+  });
+  const open = (mine.data ?? []).filter((t) => t.status !== 'done');
+  return (
+    <Card aria-label="내 할 일">
+      <CardHeader>
+        <CardTitle className="text-base">내 할 일</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-2 text-sm">
+        {approval ? (
+          <Link
+            href="/approval/inbox"
+            className="flex items-center justify-between hover:underline"
+          >
+            결재 대기
+            <Badge variant={counts.data?.pending ? 'warning' : 'muted'}>
+              {counts.data?.pending ?? 0}건
+            </Badge>
+          </Link>
+        ) : null}
+        {tasks ? (
+          <Link href="/hr/tasks" className="flex items-center justify-between hover:underline">
+            내 업무(완료 전)
+            <span className="flex gap-1">
+              {open.some((t) => t.overdue) ? (
+                <Badge variant="danger">마감 지남 {open.filter((t) => t.overdue).length}</Badge>
+              ) : null}
+              <Badge variant={open.length ? 'warning' : 'muted'}>{open.length}건</Badge>
+            </span>
+          </Link>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function DashboardView() {
   const { data: session } = useSession();
   const accounting = can(session, 'accounting', 'read');
@@ -275,6 +369,16 @@ export function DashboardView() {
           </div>
         </>
       ) : null}
+
+      <div className="mt-6 grid gap-4 empty:hidden lg:grid-cols-2">
+        {can(session, 'hr', 'read') ? <NoticesCard /> : null}
+        {can(session, 'approval', 'read') || can(session, 'hr', 'read') ? (
+          <MyWorkCard
+            approval={can(session, 'approval', 'read')}
+            tasks={can(session, 'hr', 'read')}
+          />
+        ) : null}
+      </div>
 
       {can(session, 'sales', 'read') ? (
         <>

@@ -239,6 +239,13 @@
       "when": 1797475097956,
       "tag": "0033_attendance_records",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797476262871,
+      "tag": "0034_groupware",
+      "breakpoints": true
     }
   ]
 }
