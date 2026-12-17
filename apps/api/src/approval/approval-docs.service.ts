@@ -389,9 +389,13 @@ export class ApprovalDocsService {
     }[];
     if (doc.manualLine) {
       await this.assertManualLine(tx, doc.manualLine, doc.drafterUserId);
-      // 같은 사람은 한 번만(마지막 단계), 단계 번호는 1부터
+      // 같은 사람은 한 번만(마지막 단계), 결재·합의가 참조보다 앞선다. 단계 번호는 1부터
       const seen = new Map<string, (typeof doc.manualLine)[number]>();
-      for (const s of [...doc.manualLine].sort((a, b) => a.stage - b.stage)) seen.set(s.userId, s);
+      for (const s of [...doc.manualLine].sort((a, b) => a.stage - b.stage)) {
+        const prev = seen.get(s.userId);
+        if (prev && prev.kind !== 'cc' && s.kind === 'cc') continue;
+        seen.set(s.userId, s);
+      }
       const stages = [...new Set([...seen.values()].map((s) => s.stage))].sort((a, b) => a - b);
       line = [...seen.values()].map((s) => ({
         stage: stages.indexOf(s.stage) + 1,
