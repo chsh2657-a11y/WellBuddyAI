@@ -1,4 +1,5 @@
 import {
+  ATTENDANCE_RECORD_KINDS,
   DEPENDENT_RELATIONS,
   EMPLOYEE_STATUSES,
   EMPLOYMENT_TYPES,
@@ -88,6 +89,22 @@ export const EmployeeSchema = EmployeeListRowSchema.extend({
   memo: z.string().nullable(),
   dependents: z.array(DependentSchema),
   actions: z.array(HrActionSchema),
+  /** 결재로 반영된 휴가·연장근무(P5-09, 본인·인사 관리만) */
+  attendance: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(ATTENDANCE_RECORD_KINDS),
+      subKind: z.string(),
+      label: z.string(),
+      startDate: z.string(),
+      endDate: z.string(),
+      days: z.number().nullable(),
+      hours: z.number().nullable(),
+      memo: z.string().nullable(),
+      sourceDocId: z.uuid().nullable(),
+      sourceDocNo: z.string().nullable(),
+    }),
+  ),
 });
 
 export const EmployeeSensitiveSchema = z.object({

@@ -237,6 +237,11 @@ export function DocView({ id }: { id: string }) {
                 발주서 열기
               </Link>
             ) : null}
+            {d.form.kind === 'purchase_request' && !d.result.tradeDocId && !d.result.error ? (
+              <Link href={purchaseOrderLink(d.content)} className="text-primary hover:underline">
+                발주서 만들기
+              </Link>
+            ) : null}
             {d.result.error ? (
               <div className="flex flex-wrap items-center gap-2 text-danger" role="alert">
                 자동 처리 실패: {d.result.error}
@@ -454,4 +459,11 @@ export function DocContent({ doc }: { doc: ApprovalDoc }) {
       );
     }
   }
+}
+
+/** 거래처 없이 승인된 구매요청 → 품목·수량을 채운 발주서 작성 화면 */
+function purchaseOrderLink(content: Record<string, unknown>) {
+  const lines = (content.lines ?? []) as { itemId: string; qty: number }[];
+  const items = lines.map((l) => `${l.itemId}:${l.qty}`).join(',');
+  return `/sales/docs/new?kind=purchase_order&items=${encodeURIComponent(items)}`;
 }

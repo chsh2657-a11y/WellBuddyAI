@@ -46,6 +46,7 @@ import {
 } from '../notifications/notifications.service.js';
 import { ApprovalSettingsService, type PersonBrief } from './approval-settings.service.js';
 import { approveStep, type FlowResult, rejectStep, startFlow } from './engine/flow.js';
+import { evidenceDocsIn } from './evidence-refs.js';
 
 type DocRow = typeof approvalDocs.$inferSelect;
 type StepRow = typeof approvalSteps.$inferSelect;
@@ -361,8 +362,25 @@ export class ApprovalDocsService {
     return this.get(id);
   }
 
+  /** 증빙 하나에 진행 중인 지출결의 하나(P5-10). 상신할 때 다른 문서가 이미 쓰고 있으면 막는다 */
+  private async assertEvidenceFreeIn(tx: Transaction, doc: DocRow) {
+    const lines = (doc.content as unknown as Partial<ExpenseContent>).lines;
+    const ids = lines?.flatMap((l) => (l.evidence ? [l.evidence.id] : [])) ?? [];
+    if (!ids.length) return;
+    const [used] = await evidenceDocsIn(tx, ids, ['in_progress', 'approved'], doc.id);
+    if (used) {
+      throw new AppException(
+        'EVIDENCE_IN_APPROVAL',
+        `연결한 증빙을 이미 지출결의 ${used.docNo}(${used.statusLabel})에서 쓰고 있습니다.`,
+        HttpStatus.CONFLICT,
+        { docId: used.docId },
+      );
+    }
+  }
+
   private async submitIn(tx: Transaction, doc: DocRow, notices: PendingNotice[]) {
     const { companyId } = requireCompanyContext();
+    await this.assertEvidenceFreeIn(tx, doc);
     let line: {
       stage: number;
       kind: StepRow['kind'];

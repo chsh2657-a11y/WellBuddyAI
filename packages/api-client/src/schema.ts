@@ -3428,6 +3428,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/approval/docs/from-evidence': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_fromEvidence'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/evidence-refs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalDocsController_evidenceRefs'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/approval/docs/{id}': {
     parameters: {
       query?: never;
@@ -18959,6 +18991,22 @@ export interface operations {
               memo: string | null;
               createdAt: string;
             }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
+            }[];
           };
         };
       };
@@ -19084,6 +19132,22 @@ export interface operations {
               applied: boolean;
               memo: string | null;
               createdAt: string;
+            }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
             }[];
           };
         };
@@ -19259,6 +19323,22 @@ export interface operations {
               applied: boolean;
               memo: string | null;
               createdAt: string;
+            }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
             }[];
           };
         };
@@ -19437,6 +19517,22 @@ export interface operations {
               memo: string | null;
               createdAt: string;
             }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
+            }[];
           };
         };
       };
@@ -19563,6 +19659,22 @@ export interface operations {
               applied: boolean;
               memo: string | null;
               createdAt: string;
+            }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
             }[];
           };
         };
@@ -19702,6 +19814,22 @@ export interface operations {
               applied: boolean;
               memo: string | null;
               createdAt: string;
+            }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
             }[];
           };
         };
@@ -19843,6 +19971,22 @@ export interface operations {
               memo: string | null;
               createdAt: string;
             }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
+            }[];
           };
         };
       };
@@ -19969,6 +20113,22 @@ export interface operations {
               applied: boolean;
               memo: string | null;
               createdAt: string;
+            }[];
+            attendance: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'leave' | 'overtime';
+              subKind: string;
+              label: string;
+              startDate: string;
+              endDate: string;
+              days: number | null;
+              hours: number | null;
+              memo: string | null;
+              /** Format: uuid */
+              sourceDocId: string | null;
+              sourceDocNo: string | null;
             }[];
           };
         };
@@ -21287,6 +21447,210 @@ export interface operations {
         };
       };
       /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_fromEvidence: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          kind: 'card' | 'cash_receipt' | 'receipt';
+          /** Format: uuid */
+          id: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 증빙센터 원클릭 지출결의(P5-10): 카드 승인·현금영수증·영수증으로 지출결의서 초안(영수증 파일 첨부) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_evidenceRefs: {
+    parameters: {
+      query: {
+        ids: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 증빙센터 표시용: 이 증빙들을 쓰는 지출결의(작성중·회수·진행·승인) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            evidenceId: string;
+            /** Format: uuid */
+            docId: string;
+            docNo: string;
+            title: string;
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+          }[];
+        };
+      };
+      /** @description 권한 필요: evidence (read) */
       403: {
         headers: {
           [name: string]: unknown;

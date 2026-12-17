@@ -18,6 +18,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -290,6 +291,37 @@ export const pushSubscriptions = pgTable(
   (t) => [
     uniqueIndex('push_subscriptions_endpoint_uq').on(t.companyId, t.endpoint),
     index('push_subscriptions_user_idx').on(t.userId),
+    tenantIsolationPolicy(),
+  ],
+);
+
+// ── 근태 기록(P5-09, P6 근태가 이어 쓴다) ────────────────
+
+/** 승인된 휴가·연장근무. 결재 문서 하나에 한 줄(같은 결재로 두 번 생기지 않는다) */
+export const attendanceRecords = pgTable(
+  'attendance_records',
+  {
+    id: id(),
+    companyId: companyRef(),
+    employeeId: uuid()
+      .notNull()
+      .references(() => employees.id, { onDelete: 'cascade' }),
+    kind: text().$type<'leave' | 'overtime'>().notNull(),
+    /** 휴가 종류(annual …) 또는 연장근무 구분(overtime …) */
+    subKind: text().notNull(),
+    startDate: date().notNull(),
+    endDate: date().notNull(),
+    days: numeric({ precision: 5, scale: 1, mode: 'number' }),
+    hours: numeric({ precision: 5, scale: 1, mode: 'number' }),
+    sourceDocId: uuid().references(() => approvalDocs.id, { onDelete: 'set null' }),
+    memo: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('attendance_records_source_uq').on(t.sourceDocId),
+    index('attendance_records_employee_idx').on(t.employeeId, t.startDate),
+    check('attendance_records_kind_ck', sql`kind in ('leave', 'overtime')`),
+    check('attendance_records_range_ck', sql`start_date <= end_date`),
     tenantIsolationPolicy(),
   ],
 );

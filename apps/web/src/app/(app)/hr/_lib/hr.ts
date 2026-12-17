@@ -77,6 +77,20 @@ export interface Employee extends EmployeeRow {
     memo: string | null;
   }[];
   actions: HrAction[];
+  /** 결재로 반영된 휴가·연장근무(P5-09) */
+  attendance: {
+    id: string;
+    kind: 'leave' | 'overtime';
+    subKind: string;
+    label: string;
+    startDate: string;
+    endDate: string;
+    days: number | null;
+    hours: number | null;
+    memo: string | null;
+    sourceDocId: string | null;
+    sourceDocNo: string | null;
+  }[];
 }
 
 export interface OrgDepartment extends DepartmentBrief {

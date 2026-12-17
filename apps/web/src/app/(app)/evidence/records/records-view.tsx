@@ -31,6 +31,7 @@ import {
   STATUS_VARIANTS,
   USAGE_LABELS,
 } from '../_components/evidence-format';
+import { ExpenseDraftAction, useEvidenceRefs } from '../_components/expense-draft';
 import { BANK_ACCOUNTS_KEY, CARDS_KEY } from '../sources/sources-manager';
 
 interface Common {
@@ -156,20 +157,42 @@ export function RecordsView({ initialKind }: { initialKind: UploadKind }) {
   const sources = kind === 'bank' ? banks.data : kind === 'card' ? cards.data : null;
   const rows = list.data ?? [];
 
-  const action = (r: Common) =>
-    writable && (r.status === 'pending' || r.status === 'ignored') ? (
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={setStatus.isPending}
-        onClick={() =>
-          setStatus.mutate({ id: r.id, status: r.status === 'ignored' ? 'pending' : 'ignored' })
-        }
-      >
-        {r.status === 'ignored' ? <RotateCcw /> : <EyeOff />}
-        {r.status === 'ignored' ? '되살리기' : '제외'}
-      </Button>
-    ) : null;
+  // 카드 승인·현금영수증은 지출결의로 이어 쓸 수 있다(P5-10). 최근 200건까지 문서를 표시
+  const draftable = kind === 'card' || kind === 'cash_receipt';
+  const refs = useEvidenceRefs(draftable ? rows.slice(0, 200).map((r) => r.id) : []);
+  const expenseAction = (r: Common) => {
+    if (!draftable) return null;
+    const row = r as Partial<CardTx & CashReceipt>;
+    const open = (r.status === 'pending' || r.status === 'review') && !row.cancelled;
+    return (
+      <ExpenseDraftAction
+        kind={kind}
+        id={r.id}
+        label={row.merchantName ?? row.name ?? '증빙'}
+        refs={refs.get(r.id)}
+        allowed={open && (kind === 'card' || row.direction === 'purchase')}
+      />
+    );
+  };
+
+  const action = (r: Common) => (
+    <div className="flex items-center justify-end gap-1">
+      {expenseAction(r)}
+      {writable && (r.status === 'pending' || r.status === 'ignored') ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={setStatus.isPending}
+          onClick={() =>
+            setStatus.mutate({ id: r.id, status: r.status === 'ignored' ? 'pending' : 'ignored' })
+          }
+        >
+          {r.status === 'ignored' ? <RotateCcw /> : <EyeOff />}
+          {r.status === 'ignored' ? '되살리기' : '제외'}
+        </Button>
+      ) : null}
+    </div>
+  );
 
   const status = (r: Common) => (
     <div className="flex flex-col items-start gap-0.5">

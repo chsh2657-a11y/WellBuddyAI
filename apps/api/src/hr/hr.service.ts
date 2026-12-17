@@ -1,5 +1,7 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  approvalDocs,
+  attendanceRecords,
   companyMembers,
   departments,
   employeeDependents,
@@ -22,7 +24,11 @@ import {
   type HrActionInput,
   type HrActionListQuery,
   hasPermission,
+  LEAVE_TYPE_LABELS,
+  type LeaveType,
   maskResidentNo,
+  OVERTIME_KIND_LABELS,
+  type OvertimeKind,
   parseResidentNo,
 } from '@wellbuddy/shared';
 import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
@@ -213,7 +219,34 @@ export class HrService {
         memo: x.memo,
       })),
       actions: await this.actionsIn(tx, { employeeId: id }),
+      attendance: open ? await this.attendanceIn(tx, id) : [],
     };
+  }
+
+  /** 결재로 반영된 휴가·연장근무(P5-09). 최근 것부터 */
+  private async attendanceIn(tx: Transaction, employeeId: string) {
+    const rows = await tx
+      .select({ r: attendanceRecords, docNo: approvalDocs.docNo })
+      .from(attendanceRecords)
+      .leftJoin(approvalDocs, eq(approvalDocs.id, attendanceRecords.sourceDocId))
+      .where(eq(attendanceRecords.employeeId, employeeId))
+      .orderBy(desc(attendanceRecords.startDate), desc(attendanceRecords.createdAt));
+    return rows.map(({ r, docNo }) => ({
+      id: r.id,
+      kind: r.kind,
+      subKind: r.subKind,
+      label:
+        r.kind === 'leave'
+          ? (LEAVE_TYPE_LABELS[r.subKind as LeaveType] ?? r.subKind)
+          : (OVERTIME_KIND_LABELS[r.subKind as OvertimeKind] ?? r.subKind),
+      startDate: r.startDate,
+      endDate: r.endDate,
+      days: r.days,
+      hours: r.hours,
+      memo: r.memo,
+      sourceDocId: r.sourceDocId,
+      sourceDocNo: docNo,
+    }));
   }
 
   /** 주민등록번호·계좌번호 원문(인사 관리 권한, 감사로그를 남긴다) */

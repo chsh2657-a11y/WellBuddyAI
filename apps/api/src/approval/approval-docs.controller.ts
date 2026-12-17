@@ -7,6 +7,10 @@ import {
   ApprovalDocInputSchema,
   type ApprovalDocUpdateInput,
   ApprovalDocUpdateSchema,
+  type ApprovalEvidenceRefsQuery,
+  ApprovalEvidenceRefsQuerySchema,
+  type ApprovalFromEvidenceInput,
+  ApprovalFromEvidenceSchema,
   type ApprovalInboxQuery,
   ApprovalInboxQuerySchema,
   type ApprovalRejectInput,
@@ -20,16 +24,21 @@ import { UuidParam, ZodBody, ZodQuery, ZodResponse } from '../common/zod.js';
 import {
   ApprovalDocSchema,
   DelegationSchema,
+  EvidenceRefSchema,
   InboxCountsSchema,
   InboxRowSchema,
 } from './approval.schemas.js';
 import { ApprovalDocsService } from './approval-docs.service.js';
+import { ApprovalProcessorsService } from './approval-processors.service.js';
 
 /** 결재 문서(P5-06·07): 기안·상신·승인·반려·회수, 결재함, 부재 위임 */
 @ApiTags('approval')
 @Controller('approval')
 export class ApprovalDocsController {
-  constructor(private readonly docs: ApprovalDocsService) {}
+  constructor(
+    private readonly docs: ApprovalDocsService,
+    private readonly processors: ApprovalProcessorsService,
+  ) {}
 
   @RequirePermission('approval', 'read')
   @Get('inbox')
@@ -55,6 +64,26 @@ export class ApprovalDocsController {
   })
   create(@ZodBody(ApprovalDocInputSchema) body: ApprovalDocInput) {
     return this.docs.create(body);
+  }
+
+  @RequirePermission('approval', 'write')
+  @Post('docs/from-evidence')
+  @ZodResponse(ApprovalDocSchema, {
+    status: 201,
+    description:
+      '증빙센터 원클릭 지출결의(P5-10): 카드 승인·현금영수증·영수증으로 지출결의서 초안(영수증 파일 첨부)',
+  })
+  fromEvidence(@ZodBody(ApprovalFromEvidenceSchema) body: ApprovalFromEvidenceInput) {
+    return this.processors.draftFromEvidence(body);
+  }
+
+  @RequirePermission('evidence', 'read')
+  @Get('evidence-refs')
+  @ZodResponse(z.array(EvidenceRefSchema), {
+    description: '증빙센터 표시용: 이 증빙들을 쓰는 지출결의(작성중·회수·진행·승인)',
+  })
+  evidenceRefs(@ZodQuery(ApprovalEvidenceRefsQuerySchema) query: ApprovalEvidenceRefsQuery) {
+    return this.processors.evidenceRefs(query.ids);
   }
 
   @RequirePermission('approval', 'read')

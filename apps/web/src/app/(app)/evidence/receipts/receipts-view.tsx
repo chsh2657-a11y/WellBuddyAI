@@ -45,6 +45,7 @@ import {
   receiptUploadSummary,
   STATUS_VARIANTS,
 } from '../_components/evidence-format';
+import { ExpenseDraftAction, useEvidenceRefs } from '../_components/expense-draft';
 
 interface Receipt {
   id: string;
@@ -93,6 +94,10 @@ export function ReceiptsView() {
   const rows = (all.data ?? []).filter((r) => !status || r.status === status);
   const count = (s: EvidenceStatus) => all.data?.filter((r) => r.status === s).length ?? 0;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['evidence'] });
+  // 지출결의(P5-10): 짝지은 영수증은 카드 승인으로 기안된다
+  const refs = useEvidenceRefs(
+    rows.slice(0, 200).flatMap((r) => (r.card ? [r.id, r.card.id] : [r.id])),
+  );
 
   const uploadFiles = async (files: File[]) => {
     if (files.length === 0 || progress) return;
@@ -234,13 +239,14 @@ export function ReceiptsView() {
                 <TableHead>인식</TableHead>
                 <TableHead>상태</TableHead>
                 <TableHead>원본</TableHead>
+                <TableHead>지출결의</TableHead>
                 {writable ? <TableHead className="sr-only">작업</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">
                     {all.isLoading ? '불러오는 중…' : '올린 영수증이 없습니다.'}
                   </TableCell>
                 </TableRow>
@@ -321,6 +327,20 @@ export function ReceiptsView() {
                         ) : (
                           '—'
                         )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <ExpenseDraftAction
+                          kind="receipt"
+                          id={r.id}
+                          label={receiptName(r)}
+                          refs={refs.get(r.id) ?? (r.card ? refs.get(r.card.id) : undefined)}
+                          allowed={
+                            (r.status === 'pending' ||
+                              r.status === 'review' ||
+                              r.status === 'matched') &&
+                            !!r.totalAmount
+                          }
+                        />
                       </TableCell>
                       {writable ? (
                         <TableCell className="whitespace-nowrap pr-3 text-right">

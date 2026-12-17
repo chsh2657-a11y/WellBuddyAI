@@ -310,6 +310,61 @@ export function EmployeeCard({ id }: { id: string }) {
               </Table>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">휴가·연장근무</CardTitle>
+              <CardDescription>
+                전자결재에서 승인된 휴가신청·연장근무신청이 자동으로 쌓입니다.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="overflow-x-auto px-0 pb-2">
+              <Table aria-label="휴가·연장근무" className="whitespace-nowrap">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-24 pl-5">구분</TableHead>
+                    <TableHead className="w-48">기간</TableHead>
+                    <TableHead className="w-24 text-right">일수·시간</TableHead>
+                    <TableHead className="min-w-32">사유</TableHead>
+                    <TableHead className="w-40 pr-5">결재 문서</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {e.attendance.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell className="pl-5">
+                        {a.kind === 'leave' ? '휴가' : '연장근무'} · {a.label}
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        {a.startDate === a.endDate ? a.startDate : `${a.startDate} ~ ${a.endDate}`}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {a.days != null ? `${a.days}일` : a.hours != null ? `${a.hours}시간` : ''}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{a.memo ?? ''}</TableCell>
+                      <TableCell className="pr-5">
+                        {a.sourceDocId ? (
+                          <Link
+                            href={`/approval/docs/${a.sourceDocId}`}
+                            className="text-primary hover:underline"
+                          >
+                            {a.sourceDocNo}
+                          </Link>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {e.attendance.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                        승인된 휴가·연장근무가 없습니다.
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </>
       ) : null}
 

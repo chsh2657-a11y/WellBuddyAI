@@ -209,3 +209,12 @@ export const LookupsSchema = z.object({
   ),
   partners: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
+
+export const EvidenceRefSchema = z.object({
+  evidenceId: z.uuid(),
+  docId: z.uuid(),
+  docNo: z.string(),
+  title: z.string(),
+  status: z.enum(APPROVAL_DOC_STATUSES),
+  statusLabel: z.string(),
+});

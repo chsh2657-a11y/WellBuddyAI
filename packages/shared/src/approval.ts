@@ -447,3 +447,31 @@ export const DelegationInputSchema = z
     path: ['endDate'],
   });
 export type DelegationInput = z.infer<typeof DelegationInputSchema>;
+
+/** 증빙센터 원클릭 지출결의(P5-10): 카드 승인·현금영수증·영수증 하나로 지출결의서 초안 */
+export const ApprovalFromEvidenceSchema = z.object({
+  kind: z.enum(EXPENSE_EVIDENCE_KINDS),
+  id: z.uuid(),
+});
+export type ApprovalFromEvidenceInput = z.infer<typeof ApprovalFromEvidenceSchema>;
+
+/** 증빙센터 표시용: 이 증빙들을 쓰는 지출결의(쉼표로 구분한 id, 최대 500개) */
+export const ApprovalEvidenceRefsQuerySchema = z.object({
+  ids: z
+    .string()
+    .max(20_000)
+    .transform((v) => [
+      ...new Set(
+        v
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    ])
+    .pipe(z.array(z.uuid()).max(500)),
+});
+export type ApprovalEvidenceRefsQuery = z.infer<typeof ApprovalEvidenceRefsQuerySchema>;
+
+/** 결재가 끝난 휴가·연장근무 기록(P5-09, P6 근태가 이어 쓴다) */
+export const ATTENDANCE_RECORD_KINDS = ['leave', 'overtime'] as const;
+export type AttendanceRecordKind = (typeof ATTENDANCE_RECORD_KINDS)[number];

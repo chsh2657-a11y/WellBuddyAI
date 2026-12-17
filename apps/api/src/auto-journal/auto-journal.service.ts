@@ -911,31 +911,42 @@ export class AutoJournalService {
 
   /** 검토함에서 추천을 고친다(사용자가 고친 추천은 다시 분류하지 않는다) */
   async updateSuggestion(ref: EvidenceRef, input: SuggestionUpdateInput) {
-    await this.db.tenant(async (tx) => {
-      const item = await this.oneItem(tx, ref);
-      const prev = (await this.suggestionsFor(tx, [item])).get(refKey(item));
-      const accountId = input.accountId === undefined ? (prev?.accountId ?? null) : input.accountId;
-      const s: Suggestion = {
-        accountId,
-        deductible: input.deductible === undefined ? (prev?.deductible ?? null) : input.deductible,
-        partnerId:
-          input.partnerId === undefined ? (prev?.partnerId ?? item.partnerId) : input.partnerId,
-        departmentId:
-          input.departmentId === undefined ? (prev?.departmentId ?? null) : input.departmentId,
-        projectId: input.projectId === undefined ? (prev?.projectId ?? null) : input.projectId,
-        memo: input.memo === undefined ? (prev?.memo ?? null) : input.memo,
-        confidence: 1,
-        method: 'manual',
-        reason: '직접 지정',
-        ruleId: null,
-        edited: true,
-        error: null,
-        // 계정을 바꾸면 반제 짝도 버린다
-        settles: accountId === prev?.accountId ? (prev?.settles ?? null) : null,
-      };
-      await this.saveSuggestion(tx, item, s);
-      await this.setEvidenceStatus(tx, item.evidenceKind, [item.evidenceId], 'review');
-    });
+    await this.db.tenant((tx) => this.updateSuggestionIn(tx, ref, input));
+  }
+
+  /**
+   * 트랜잭션 안에서 추천을 정한다. 전자결재(지출결의 승인)도 이것으로 검토함에 계정·부서를 넘긴다.
+   * @param reason 검토함에 보일 근거(기본 "직접 지정")
+   */
+  async updateSuggestionIn(
+    tx: Transaction,
+    ref: EvidenceRef,
+    input: SuggestionUpdateInput,
+    reason = '직접 지정',
+  ) {
+    const item = await this.oneItem(tx, ref);
+    const prev = (await this.suggestionsFor(tx, [item])).get(refKey(item));
+    const accountId = input.accountId === undefined ? (prev?.accountId ?? null) : input.accountId;
+    const s: Suggestion = {
+      accountId,
+      deductible: input.deductible === undefined ? (prev?.deductible ?? null) : input.deductible,
+      partnerId:
+        input.partnerId === undefined ? (prev?.partnerId ?? item.partnerId) : input.partnerId,
+      departmentId:
+        input.departmentId === undefined ? (prev?.departmentId ?? null) : input.departmentId,
+      projectId: input.projectId === undefined ? (prev?.projectId ?? null) : input.projectId,
+      memo: input.memo === undefined ? (prev?.memo ?? null) : input.memo,
+      confidence: 1,
+      method: 'manual',
+      reason,
+      ruleId: null,
+      edited: true,
+      error: null,
+      // 계정을 바꾸면 반제 짝도 버린다
+      settles: accountId === prev?.accountId ? (prev?.settles ?? null) : null,
+    };
+    await this.saveSuggestion(tx, item, s);
+    await this.setEvidenceStatus(tx, item.evidenceKind, [item.evidenceId], 'review');
   }
 
   /** 골라서 전표로 만든다. 하나가 실패해도 나머지는 만든다 */
