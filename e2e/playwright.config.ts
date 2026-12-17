@@ -45,7 +45,13 @@ export default defineConfig({
     {
       command: 'pnpm --filter @wellbuddy/api start',
       // 시나리오마다 새로 가입하므로 가입·로그인 요청 제한(기본 분당 20회)을 넉넉히 둔다
-      env: { ...stringEnv(), AUTH_RATE_LIMIT: process.env.AUTH_RATE_LIMIT ?? '1000' },
+      // E2E_TEST_HOOKS: 초대 메일을 /api/_test/mails 로 읽는다(SMTP 없이 outbox 에 쌓인 메일)
+      env: {
+        ...stringEnv(),
+        AUTH_RATE_LIMIT: process.env.AUTH_RATE_LIMIT ?? '1000',
+        E2E_TEST_HOOKS: 'true',
+        SMTP_HOST: '',
+      },
       url: 'http://localhost:4000/api/health',
       reuseExistingServer: !CI,
       timeout: 60_000,

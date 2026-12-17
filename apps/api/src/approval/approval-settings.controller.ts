@@ -24,6 +24,7 @@ import {
   ApprovalRuleSchema,
   LinePreviewSchema,
   LineTemplateSchema,
+  LookupsSchema,
   PersonSchema,
 } from './approval.schemas.js';
 import { ApprovalSettingsService } from './approval-settings.service.js';
@@ -127,6 +128,13 @@ export class ApprovalSettingsController {
   })
   preview(@ZodQuery(LinePreviewQuerySchema) query: LinePreviewQuery) {
     return this.settings.preview(query.formId, query.amount ?? 0);
+  }
+
+  @RequirePermission('approval', 'read')
+  @Get('lookups')
+  @ZodResponse(LookupsSchema, { description: '기안용 목록: 지출 계정·품목·매입 거래처' })
+  lookups() {
+    return this.settings.lookups();
   }
 
   @RequirePermission('approval', 'read')

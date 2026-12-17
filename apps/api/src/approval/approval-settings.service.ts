@@ -1,9 +1,12 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  accounts,
   approvalForms,
   approvalLineTemplates,
   approvalRules,
   companyMembers,
+  items,
+  partners,
   departments,
   employees,
   rolePermissions,
@@ -566,6 +569,45 @@ export class ApprovalSettingsService {
       const { eligible } = await this.orgIn(tx);
       const people = await this.peopleIn(tx, [...eligible]);
       return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    });
+  }
+
+  /**
+   * 기안에 쓰는 목록(직원은 회계·영업 메뉴 권한이 없어도 고를 수 있게):
+   * 지출 계정(판관비·제조원가·영업외비용), 품목, 매입 거래처
+   */
+  async lookups() {
+    return this.db.tenant(async (tx) => {
+      const accs = await tx
+        .select({ id: accounts.id, code: accounts.code, name: accounts.name })
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.isActive, true),
+            inArray(accounts.group, ['sga', 'manufacturing_cost', 'non_operating_expense']),
+          ),
+        )
+        .orderBy(asc(accounts.code));
+      const its = await tx
+        .select({
+          id: items.id,
+          code: items.code,
+          name: items.name,
+          unit: items.unit,
+          purchasePrice: items.purchasePrice,
+        })
+        .from(items)
+        .where(and(eq(items.isActive, true), ne(items.kind, 'service')))
+        .orderBy(asc(items.code));
+      const ps = await tx
+        .select({ id: partners.id, name: partners.name })
+        .from(partners)
+        .where(and(eq(partners.isActive, true), ne(partners.kind, 'customer')));
+      return {
+        accounts: accs,
+        items: its,
+        partners: ps.sort((a, b) => a.name.localeCompare(b.name, 'ko')),
+      };
     });
   }
 

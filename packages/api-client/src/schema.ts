@@ -36,6 +36,118 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['NotificationsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/notifications/unread-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['NotificationsController_unread'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/notifications/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['NotificationsController_read'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/notifications/read-all': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['NotificationsController_readAll'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/notifications/push-key': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['NotificationsController_pushKey'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/notifications/push-subscriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['NotificationsController_subscribe'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/notifications/push-subscriptions/remove': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['NotificationsController_unsubscribe'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/imports/{spec}/template': {
     parameters: {
       query?: never;
@@ -3236,6 +3348,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/approval/lookups': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalSettingsController_lookups'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/approval/approvers': {
     parameters: {
       query?: never;
@@ -3247,6 +3375,198 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/inbox': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalDocsController_inbox'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/inbox/counts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalDocsController_counts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/docs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/docs/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalDocsController_get'];
+    put?: never;
+    post?: never;
+    delete: operations['ApprovalDocsController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['ApprovalDocsController_update'];
+    trace?: never;
+  };
+  '/api/approval/docs/{id}/submit': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_submit'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/docs/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_approve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/docs/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_reject'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/docs/{id}/withdraw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_withdraw'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/docs/{id}/redraft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_redraft'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/docs/{id}/reprocess': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApprovalDocsController_reprocess'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/delegations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalDocsController_delegations'];
+    put?: never;
+    post: operations['ApprovalDocsController_createDelegation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/delegations/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['ApprovalDocsController_removeDelegation'];
     options?: never;
     head?: never;
     patch?: never;
@@ -3334,6 +3654,189 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  NotificationsController_list: {
+    parameters: {
+      query?: {
+        unread?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 최근 알림 50개 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            title: string;
+            body: string | null;
+            link: string | null;
+            read: boolean;
+            createdAt: string;
+          }[];
+        };
+      };
+    };
+  };
+  NotificationsController_unread: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            unread: number;
+          };
+        };
+      };
+    };
+  };
+  NotificationsController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            unread: number;
+          };
+        };
+      };
+    };
+  };
+  NotificationsController_readAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            unread: number;
+          };
+        };
+      };
+    };
+  };
+  NotificationsController_pushKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 웹 푸시 공개키(설정이 없으면 null) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            publicKey: string | null;
+          };
+        };
+      };
+    };
+  };
+  NotificationsController_subscribe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uri */
+          endpoint: string;
+          keys: {
+            p256dh: string;
+            auth: string;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            subscribed: boolean;
+          };
+        };
+      };
+    };
+  };
+  NotificationsController_unsubscribe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uri */
+          endpoint: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            subscribed: boolean;
+          };
+        };
       };
     };
   };
@@ -20447,6 +20950,53 @@ export interface operations {
       };
     };
   };
+  ApprovalSettingsController_lookups: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 기안용 목록: 지출 계정·품목·매입 거래처 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            accounts: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+            }[];
+            items: {
+              /** Format: uuid */
+              id: string;
+              code: string;
+              name: string;
+              unit: string;
+              purchasePrice: number | null;
+            }[];
+            partners: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   ApprovalSettingsController_approvers: {
     parameters: {
       query?: never;
@@ -20474,6 +21024,1690 @@ export interface operations {
         };
       };
       /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_inbox: {
+    parameters: {
+      query?: {
+        box?: 'pending' | 'in_progress' | 'done' | 'cc' | 'rejected' | 'drafts';
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 결재함(대기·진행·완료·참조·반려·임시 저장) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            submittedAt: string | null;
+            completedAt: string | null;
+            updatedAt: string;
+            waitingFor: string[];
+            unread: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_counts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 결재 대기·안 읽은 참조 건수(메뉴 배지) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            pending: number;
+            ccUnread: number;
+          };
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          formId: string;
+          title: string;
+          content: unknown;
+          line?:
+            | {
+                stage: number;
+                /** @enum {string} */
+                kind: 'approve' | 'agree' | 'cc';
+                /** Format: uuid */
+                userId: string;
+              }[]
+            | null;
+          /** @default false */
+          submit?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 기안 저장(submit 이면 바로 상신). 결재선을 비우면 전결 규정으로 자동 지정 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 결재 문서(기안자·결재선·관리자만) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          title?: string;
+          content?: unknown;
+          line?:
+            | {
+                stage: number;
+                /** @enum {string} */
+                kind: 'approve' | 'agree' | 'cc';
+                /** Format: uuid */
+                userId: string;
+              }[]
+            | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 작성중·회수한 문서 고치기 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_submit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 상신 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_approve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          comment?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 승인(합의 포함, 대결 가능) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_reject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          comment: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 반려(사유 필수) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_withdraw: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 회수(아무도 처리하기 전) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_redraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 내용을 복사해 다시 기안 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_reprocess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 승인 뒤 자동 처리를 다시 한다 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            docNo: string;
+            title: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+              kindLabel: string;
+              name: string;
+              fields: {
+                key: string;
+                label: string;
+                /** @enum {string} */
+                type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+                required: boolean;
+                options?: string[];
+                isAmount: boolean;
+              }[];
+            };
+            /** @enum {string} */
+            status: 'draft' | 'in_progress' | 'approved' | 'rejected' | 'withdrawn';
+            statusLabel: string;
+            amount: number;
+            content: {
+              [key: string]: unknown;
+            };
+            drafter: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            department: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            currentStage: number | null;
+            createdAt: string;
+            submittedAt: string | null;
+            completedAt: string | null;
+            manualLine:
+              | {
+                  stage: number;
+                  /** @enum {string} */
+                  kind: 'approve' | 'agree' | 'cc';
+                  kindLabel: string;
+                  user: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string;
+                    position: string | null;
+                    title: string | null;
+                    department: string | null;
+                  };
+                }[]
+              | null;
+            steps: {
+              /** Format: uuid */
+              id: string;
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              status: 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped' | 'done';
+              statusLabel: string;
+              approver: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+              actedBy: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              delegated: boolean;
+              actedAt: string | null;
+              comment: string | null;
+              read: boolean;
+            }[];
+            result: {
+              /** Format: uuid */
+              entryId: string | null;
+              /** Format: uuid */
+              tradeDocId: string | null;
+              note: string | null;
+              error: string | null;
+            };
+            my: {
+              /** Format: uuid */
+              stepId: string | null;
+              delegatedFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+              canEdit: boolean;
+              canWithdraw: boolean;
+              canRedraft: boolean;
+              canReprocess: boolean;
+            };
+          };
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_delegations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 내가 맡긴·맡은 부재 위임 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            delegate: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            startDate: string;
+            endDate: string;
+            memo: string | null;
+            mine: boolean;
+            active: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_createDelegation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          delegateUserId: string;
+          /** Format: date */
+          startDate: string;
+          /** Format: date */
+          endDate: string;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 부재 위임(대결자 지정) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            delegate: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            startDate: string;
+            endDate: string;
+            memo: string | null;
+            mine: boolean;
+            active: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalDocsController_removeDelegation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 부재 위임 취소 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            user: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            delegate: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              email: string;
+              position: string | null;
+              title: string | null;
+              department: string | null;
+            };
+            startDate: string;
+            endDate: string;
+            memo: string | null;
+            mine: boolean;
+            active: boolean;
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (write) */
       403: {
         headers: {
           [name: string]: unknown;

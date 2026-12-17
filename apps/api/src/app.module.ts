@@ -19,7 +19,7 @@ import { AllExceptionsFilter } from './common/errors.js';
 import { RequestContextMiddleware } from './common/request-context.js';
 import { ZodSerializerInterceptor } from './common/zod.js';
 import { ConfigModule } from './config/config.module.js';
-import { APP_CONFIG, type AppConfig } from './config/env.js';
+import { APP_CONFIG, type AppConfig, loadConfig } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { AutoJournalModule } from './auto-journal/auto-journal.module.js';
 import { EvidenceModule } from './evidence/evidence.module.js';
@@ -32,13 +32,16 @@ import { ImportsModule } from './imports/imports.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { StorageModule } from './storage/storage.module.js';
+import { TestHooksModule } from './test-hooks/test-hooks.module.js';
 
 @Module({})
 export class AppModule implements NestModule {
   static forRoot(config?: AppConfig): DynamicModule {
+    const testHooks = (config ?? loadConfig()).testHooks;
     return {
       module: AppModule,
       imports: [
@@ -58,6 +61,7 @@ export class AppModule implements NestModule {
         StorageModule,
         JobsModule,
         AuditModule,
+        NotificationsModule,
         ImportsModule,
         AuthModule,
         CompaniesModule,
@@ -72,6 +76,7 @@ export class AppModule implements NestModule {
         ProductionModule,
         HrModule,
         ApprovalModule,
+        ...(testHooks ? [TestHooksModule] : []),
       ],
       controllers: [HealthController],
       providers: [

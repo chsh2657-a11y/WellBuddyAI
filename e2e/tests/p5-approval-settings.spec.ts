@@ -18,6 +18,11 @@ test('전자결재 설정: 결재선 템플릿 → 전결 규정 → 사용자 �
     .getByRole('navigation', { name: '주 메뉴' })
     .getByRole('link', { name: '전자결재' })
     .click();
+  await expect(page).toHaveURL(/\/approval\/inbox/);
+  await page
+    .getByRole('navigation', { name: '전자결재 메뉴' })
+    .getByRole('link', { name: '설정', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/approval\/settings/);
   const forms = page.getByRole('table', { name: '결재 양식' });
   for (const name of ['지출결의서', '품의서', '휴가신청서', '구매요청서', '연장근무신청서']) {

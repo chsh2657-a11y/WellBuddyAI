@@ -31,8 +31,20 @@ const EnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default('WellBuddy <no-reply@wellbuddy.local>'),
+  /** 웹 푸시(VAPID). 비우면 푸시는 보내지 않는다(앱 안 알림·메일은 그대로) */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:no-reply@wellbuddy.local'),
   /** true 이면 작업 큐를 거치지 않고 요청 안에서 바로 실행(테스트·워커 없는 개발 환경) */
   QUEUE_INLINE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /**
+   * E2E 전용: 보낸 메일(outbox)을 읽는 /api/_test/mails 를 연다. 운영에서는 절대 켜지 않는다
+   * (SMTP 를 설정하면 outbox 에 쌓이지 않으므로 함께 쓸 수 없다).
+   */
+  E2E_TEST_HOOKS: z
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
@@ -62,7 +74,10 @@ export interface AppConfig {
     };
   };
   mail: { host?: string; port: number; user?: string; pass?: string; from: string };
+  push: { publicKey?: string; privateKey?: string; subject: string };
   queue: { inline: boolean };
+  /** E2E 전용 훅(/api/_test/*) */
+  testHooks: boolean;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -120,7 +135,13 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       pass: e.SMTP_PASS || undefined,
       from: e.MAIL_FROM,
     },
+    push: {
+      publicKey: e.VAPID_PUBLIC_KEY || undefined,
+      privateKey: e.VAPID_PRIVATE_KEY || undefined,
+      subject: e.VAPID_SUBJECT,
+    },
     queue: { inline: e.QUEUE_INLINE },
+    testHooks: e.E2E_TEST_HOOKS && e.NODE_ENV !== 'production',
   };
 }
 

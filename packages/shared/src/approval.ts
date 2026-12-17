@@ -1,10 +1,12 @@
 import { z } from 'zod';
-import { WonSchema } from './journal.js';
+import { IsoDateSchema, WonSchema } from './journal.js';
+import { QuantitySchema } from './sales.js';
 
 const emptyToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
 const optionalText = (max: number) =>
   z.preprocess(emptyToNull, z.string().trim().max(max).nullish());
 const optionalUuid = z.preprocess(emptyToNull, z.uuid().nullish());
+const optionalWon = z.preprocess(emptyToNull, WonSchema.nullish());
 
 // ── 결재 양식(P5-03) ─────────────────────────────────────
 
@@ -167,8 +169,6 @@ export type LineTemplateUpdateInput = z.infer<typeof LineTemplateUpdateSchema>;
 
 // ── 전결 규정(P5-05) ─────────────────────────────────────
 
-const optionalWon = z.preprocess(emptyToNull, WonSchema.nullish());
-
 const amountOrder = (v: { minAmount?: number | null; maxAmount?: number | null }) =>
   v.minAmount == null || v.maxAmount == null || v.minAmount < v.maxAmount;
 const amountOrderError = {
@@ -205,3 +205,241 @@ export const LinePreviewQuerySchema = z.object({
   amount: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });
 export type LinePreviewQuery = z.infer<typeof LinePreviewQuerySchema>;
+
+// ── 결재 문서(P5-06·07) ──────────────────────────────────
+
+export const APPROVAL_DOC_STATUSES = [
+  'draft',
+  'in_progress',
+  'approved',
+  'rejected',
+  'withdrawn',
+] as const;
+export type ApprovalDocStatus = (typeof APPROVAL_DOC_STATUSES)[number];
+export const APPROVAL_DOC_STATUS_LABELS: Record<ApprovalDocStatus, string> = {
+  draft: '작성중',
+  in_progress: '진행 중',
+  approved: '승인',
+  rejected: '반려',
+  withdrawn: '회수',
+};
+
+/**
+ * 결재 단계 상태
+ *  - waiting: 아직 차례가 아님, pending: 결재할 차례, approved·rejected: 처리함,
+ *  - skipped: 반려·회수로 처리하지 않고 끝남, done: 참조(그 단계에 이르러 알림을 받음)
+ */
+export const APPROVAL_STEP_STATUSES = [
+  'waiting',
+  'pending',
+  'approved',
+  'rejected',
+  'skipped',
+  'done',
+] as const;
+export type ApprovalStepStatus = (typeof APPROVAL_STEP_STATUSES)[number];
+export const APPROVAL_STEP_STATUS_LABELS: Record<ApprovalStepStatus, string> = {
+  waiting: '대기',
+  pending: '결재 차례',
+  approved: '승인',
+  rejected: '반려',
+  skipped: '건너뜀',
+  done: '참조',
+};
+
+export const LEAVE_TYPES = ['annual', 'half_am', 'half_pm', 'sick', 'family', 'other'] as const;
+export type LeaveType = (typeof LEAVE_TYPES)[number];
+export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
+  annual: '연차',
+  half_am: '오전 반차',
+  half_pm: '오후 반차',
+  sick: '병가',
+  family: '경조사',
+  other: '기타',
+};
+
+export const OVERTIME_KINDS = ['overtime', 'night', 'holiday'] as const;
+export type OvertimeKind = (typeof OVERTIME_KINDS)[number];
+export const OVERTIME_KIND_LABELS: Record<OvertimeKind, string> = {
+  overtime: '연장',
+  night: '야간',
+  holiday: '휴일',
+};
+
+/** 지출결의 줄에 붙이는 증빙(카드 승인·현금영수증·영수증) */
+export const EXPENSE_EVIDENCE_KINDS = ['card', 'cash_receipt', 'receipt'] as const;
+export type ExpenseEvidenceKind = (typeof EXPENSE_EVIDENCE_KINDS)[number];
+
+const halfStep = (v: number) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9;
+
+export const ExpenseContentSchema = z.object({
+  lines: z
+    .array(
+      z.object({
+        date: IsoDateSchema,
+        description: z.string().trim().min(1, { error: '내용을 입력해 주세요.' }).max(100),
+        /** 비용 계정(비우면 전표 초안을 만들 때 고른다) */
+        accountId: optionalUuid,
+        amount: WonSchema.min(1, { error: '금액을 입력해 주세요.' }),
+        evidence: z.object({ kind: z.enum(EXPENSE_EVIDENCE_KINDS), id: z.uuid() }).nullish(),
+      }),
+    )
+    .min(1, { error: '지출 내역을 한 줄 이상 넣어 주세요.' })
+    .max(50),
+  memo: optionalText(500),
+});
+export type ExpenseContent = z.infer<typeof ExpenseContentSchema>;
+
+export const ProposalContentSchema = z.object({
+  body: z.string().trim().min(1, { error: '품의 내용을 입력해 주세요.' }).max(5000),
+  amount: optionalWon,
+});
+export type ProposalContent = z.infer<typeof ProposalContentSchema>;
+
+export const LeaveContentSchema = z
+  .object({
+    leaveType: z.enum(LEAVE_TYPES),
+    startDate: IsoDateSchema,
+    endDate: IsoDateSchema,
+    days: z
+      .number({ error: '일수를 숫자로 입력해 주세요.' })
+      .gt(0, { error: '일수는 0보다 커야 합니다.' })
+      .max(365)
+      .refine(halfStep, { error: '일수는 0.5일 단위입니다.' }),
+    reason: optionalText(500),
+  })
+  .refine((v) => v.startDate <= v.endDate, {
+    error: '휴가 종료일이 시작일보다 빠릅니다.',
+    path: ['endDate'],
+  })
+  .refine((v) => !v.leaveType.startsWith('half') || (v.startDate === v.endDate && v.days === 0.5), {
+    error: '반차는 하루, 0.5일입니다.',
+    path: ['days'],
+  });
+export type LeaveContent = z.infer<typeof LeaveContentSchema>;
+
+export const PurchaseRequestContentSchema = z.object({
+  /** 거래처를 정하면 승인 때 발주서를 바로 만든다 */
+  partnerId: optionalUuid,
+  neededBy: z.preprocess(emptyToNull, IsoDateSchema.nullish()),
+  lines: z
+    .array(
+      z.object({
+        itemId: z.uuid({ error: '품목을 선택해 주세요.' }),
+        qty: QuantitySchema,
+        memo: optionalText(200),
+      }),
+    )
+    .min(1, { error: '품목을 한 줄 이상 넣어 주세요.' })
+    .max(100),
+  reason: optionalText(500),
+});
+export type PurchaseRequestContent = z.infer<typeof PurchaseRequestContentSchema>;
+
+export const OvertimeContentSchema = z.object({
+  workDate: IsoDateSchema,
+  kind: z.enum(OVERTIME_KINDS),
+  hours: z
+    .number({ error: '시간을 숫자로 입력해 주세요.' })
+    .gt(0, { error: '시간은 0보다 커야 합니다.' })
+    .max(24)
+    .refine(halfStep, { error: '시간은 0.5시간 단위입니다.' }),
+  reason: optionalText(500),
+});
+export type OvertimeContent = z.infer<typeof OvertimeContentSchema>;
+
+export const CustomContentSchema = z.object({
+  values: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
+});
+export type CustomContent = z.infer<typeof CustomContentSchema>;
+
+/** 양식 종류별 내용 검사 */
+export const APPROVAL_CONTENT_SCHEMAS: Record<ApprovalFormKind, z.ZodType> = {
+  expense: ExpenseContentSchema,
+  proposal: ProposalContentSchema,
+  leave: LeaveContentSchema,
+  purchase_request: PurchaseRequestContentSchema,
+  overtime: OvertimeContentSchema,
+  custom: CustomContentSchema,
+};
+
+/** 기안자가 고친 결재선(사람을 직접 고른다) */
+export const ManualLineSchema = z
+  .array(
+    z.object({
+      stage: z.number().int().min(1).max(20),
+      kind: z.enum(APPROVAL_STEP_KINDS),
+      userId: z.uuid({ error: '결재자를 선택해 주세요.' }),
+    }),
+  )
+  .min(1)
+  .max(30)
+  .refine((steps) => steps.some((s) => s.kind !== 'cc'), {
+    error: '결재나 합의 단계가 하나 이상 있어야 합니다.',
+  });
+export type ManualLine = z.infer<typeof ManualLineSchema>;
+
+export const ApprovalDocInputSchema = z.object({
+  formId: z.uuid({ error: '양식을 선택해 주세요.' }),
+  title: z.string().trim().min(1, { error: '제목을 입력해 주세요.' }).max(100),
+  /** 양식 종류에 맞는 내용(서버가 양식에 맞춰 검사) */
+  content: z.unknown(),
+  /** 비우면 전결 규정으로 자동 지정 */
+  line: ManualLineSchema.nullish(),
+  /** 저장과 함께 상신 */
+  submit: z.boolean().default(false),
+});
+export type ApprovalDocInput = z.infer<typeof ApprovalDocInputSchema>;
+
+export const ApprovalDocUpdateSchema = z.object({
+  title: z.string().trim().min(1, { error: '제목을 입력해 주세요.' }).max(100).optional(),
+  content: z.unknown().optional(),
+  /** null 이면 다시 자동 지정 */
+  line: ManualLineSchema.nullish(),
+});
+export type ApprovalDocUpdateInput = z.infer<typeof ApprovalDocUpdateSchema>;
+
+export const ApprovalActionSchema = z.object({ comment: optionalText(500) });
+export type ApprovalActionInput = z.infer<typeof ApprovalActionSchema>;
+
+export const ApprovalRejectSchema = z.object({
+  comment: z.string().trim().min(1, { error: '반려 사유를 입력해 주세요.' }).max(500),
+});
+export type ApprovalRejectInput = z.infer<typeof ApprovalRejectSchema>;
+
+export const APPROVAL_BOXES = [
+  'pending',
+  'in_progress',
+  'done',
+  'cc',
+  'rejected',
+  'drafts',
+] as const;
+export type ApprovalBox = (typeof APPROVAL_BOXES)[number];
+export const APPROVAL_BOX_LABELS: Record<ApprovalBox, string> = {
+  pending: '결재 대기',
+  in_progress: '진행 중',
+  done: '완료',
+  cc: '참조',
+  rejected: '반려',
+  drafts: '임시 저장',
+};
+
+export const ApprovalInboxQuerySchema = z.object({
+  box: z.enum(APPROVAL_BOXES).default('pending'),
+  q: z.string().trim().max(50).optional(),
+});
+export type ApprovalInboxQuery = z.infer<typeof ApprovalInboxQuerySchema>;
+
+export const DelegationInputSchema = z
+  .object({
+    delegateUserId: z.uuid({ error: '대결자를 선택해 주세요.' }),
+    startDate: IsoDateSchema,
+    endDate: IsoDateSchema,
+    memo: optionalText(200),
+  })
+  .refine((v) => v.startDate <= v.endDate, {
+    error: '부재 종료일이 시작일보다 빠릅니다.',
+    path: ['endDate'],
+  });
+export type DelegationInput = z.infer<typeof DelegationInputSchema>;

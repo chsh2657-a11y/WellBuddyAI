@@ -21,6 +21,7 @@ import { ApiError, apiFetch } from '@/lib/api';
 import { moduleVisible, useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { MODULE_ICONS, MODULE_PATHS } from './module-icons';
+import { ApprovalPendingBadge, NotificationBell } from './notification-bell';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: session, error, isPending } = useSession();
@@ -89,6 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Icon className="size-4" />
             {m.label}
+            {m.key === 'approval' ? <ApprovalPendingBadge /> : null}
           </Link>
         );
       })}
@@ -164,7 +166,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="gap-2 px-2" data-testid="user-menu">
