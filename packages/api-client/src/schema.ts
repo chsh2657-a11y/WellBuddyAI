@@ -21141,6 +21141,7 @@ export interface operations {
                 userId: string;
               }[]
             | null;
+          attachmentIds?: string[];
           /** @default false */
           submit?: boolean;
         };
@@ -21249,6 +21250,13 @@ export interface operations {
               actedAt: string | null;
               comment: string | null;
               read: boolean;
+            }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
             }[];
             result: {
               /** Format: uuid */
@@ -21401,6 +21409,13 @@ export interface operations {
               comment: string | null;
               read: boolean;
             }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
             result: {
               /** Format: uuid */
               entryId: string | null;
@@ -21481,6 +21496,7 @@ export interface operations {
                 userId: string;
               }[]
             | null;
+          attachmentIds?: string[];
         };
       };
     };
@@ -21587,6 +21603,13 @@ export interface operations {
               actedAt: string | null;
               comment: string | null;
               read: boolean;
+            }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
             }[];
             result: {
               /** Format: uuid */
@@ -21738,6 +21761,13 @@ export interface operations {
               actedAt: string | null;
               comment: string | null;
               read: boolean;
+            }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
             }[];
             result: {
               /** Format: uuid */
@@ -21896,6 +21926,13 @@ export interface operations {
               comment: string | null;
               read: boolean;
             }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
             result: {
               /** Format: uuid */
               entryId: string | null;
@@ -22053,6 +22090,13 @@ export interface operations {
               comment: string | null;
               read: boolean;
             }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
             result: {
               /** Format: uuid */
               entryId: string | null;
@@ -22203,6 +22247,13 @@ export interface operations {
               actedAt: string | null;
               comment: string | null;
               read: boolean;
+            }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
             }[];
             result: {
               /** Format: uuid */
@@ -22355,6 +22406,13 @@ export interface operations {
               comment: string | null;
               read: boolean;
             }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
+            }[];
             result: {
               /** Format: uuid */
               entryId: string | null;
@@ -22505,6 +22563,13 @@ export interface operations {
               actedAt: string | null;
               comment: string | null;
               read: boolean;
+            }[];
+            attachments: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              mimeType: string;
+              sizeBytes: number;
             }[];
             result: {
               /** Format: uuid */

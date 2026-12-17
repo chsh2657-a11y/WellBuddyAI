@@ -7,7 +7,7 @@ import {
   type OvertimeKind,
 } from '@wellbuddy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/table';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatWon } from '@/lib/format';
+import { AttachmentsField } from '@/app/(app)/accounting/journals/_components/attachments-field';
 import { cn } from '@/lib/utils';
 import {
   type ApprovalDoc,
@@ -113,6 +114,14 @@ export function DocView({ id }: { id: string }) {
           {d.my.canEdit ? (
             <Button asChild>
               <Link href={`/approval/new?docId=${d.id}`}>고쳐서 상신</Link>
+            </Button>
+          ) : null}
+          {d.status !== 'draft' ? (
+            <Button variant="outline" asChild>
+              <Link href={`/approval/docs/${d.id}/print`}>
+                <Printer />
+                인쇄
+              </Link>
             </Button>
           ) : null}
           {d.my.canRedraft ? (
@@ -194,8 +203,20 @@ export function DocView({ id }: { id: string }) {
         <CardHeader>
           <CardTitle className="text-base">{d.form.name}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="grid gap-4">
           <DocContent doc={d} />
+          {d.attachments.length ? (
+            <div className="grid gap-1.5" aria-label="첨부">
+              <span className="text-sm font-medium">첨부</span>
+              <AttachmentsField
+                files={d.attachments}
+                onAdd={() => undefined}
+                onRemove={() => undefined}
+                canAdd={false}
+                canRemove={false}
+              />
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -333,7 +354,7 @@ export function DocContent({ doc }: { doc: ApprovalDoc }) {
             <TableBody>
               {lines.map((l, i) => (
                 <TableRow key={i}>
-                  <TableCell className="tabular-nums">{l.date}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{l.date}</TableCell>
                   <TableCell>
                     {l.description}
                     {l.evidence ? <Badge variant="muted" className="ml-2">증빙</Badge> : null}

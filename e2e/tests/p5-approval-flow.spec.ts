@@ -95,6 +95,15 @@ test('전자결재: 상신 → 팀장·대표 승인(알림) → 반려 → 다�
     await p.getByLabel('1행 금액').blur();
   };
   await draft(staff, '부산 출장비', '1500000');
+  await staff.getByLabel('증빙 파일').setInputFiles({
+    name: 'ktx-receipt.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await expect(staff.getByRole('link', { name: 'ktx-receipt.png' })).toBeVisible();
   const auto = staff.getByLabel('자동 결재선');
   await expect(auto).toContainText(/1 결재 박팀장 팀장\s*→\s*2 결재 김대표 대표/);
   await expect(auto).toContainText('결재선: 팀장 → 대표');
@@ -132,6 +141,23 @@ test('전자결재: 상신 → 팀장·대표 승인(알림) → 반려 → 다�
   await expect(page.getByRole('heading', { name: '부산 출장비' })).toBeVisible();
   await expect(page.getByText('승인', { exact: true }).first()).toBeVisible();
   await snap(page, 'p5-06-approved');
+  await expect(
+    page.getByLabel('첨부').getByRole('link', { name: 'ktx-receipt.png' }),
+  ).toBeVisible();
+
+  // ── 인쇄(P5-08): 결재란 도장·처리일, 첨부 목록 ──
+  await page.getByRole('link', { name: '인쇄' }).click();
+  const sheet = page.getByRole('article', { name: '결재 문서' });
+  await expect(sheet.getByRole('heading', { name: '지출결의서' })).toBeVisible();
+  const stamps = sheet.getByRole('table', { name: '결재란' });
+  await expect(stamps).toContainText('기안');
+  await expect(stamps).toContainText('이사원');
+  await expect(stamps).toContainText(/팀장\s*대표/);
+  await expect(stamps.getByText('승인', { exact: true })).toHaveCount(2);
+  await expect(sheet).toContainText('ktx-receipt.png');
+  await expect(sheet).toContainText('박팀장(승인');
+  await expect(sheet).toContainText('최종 승인');
+  await snap(page, 'p5-08-print');
 
   // ── 이사원: 승인 완료 알림 ──
   await staff.goto('/dashboard');

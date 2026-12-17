@@ -139,6 +139,14 @@ export const ApprovalDocSchema = z.object({
       read: z.boolean(),
     }),
   ),
+  attachments: z.array(
+    z.object({
+      id: z.uuid(),
+      filename: z.string(),
+      mimeType: z.string(),
+      sizeBytes: z.number(),
+    }),
+  ),
   result: z.object({
     entryId: z.uuid().nullable(),
     tradeDocId: z.uuid().nullable(),

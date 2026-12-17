@@ -386,6 +386,8 @@ export const ApprovalDocInputSchema = z.object({
   content: z.unknown(),
   /** 비우면 전결 규정으로 자동 지정 */
   line: ManualLineSchema.nullish(),
+  /** 첨부 파일(POST /files 로 올린 id) */
+  attachmentIds: z.array(z.uuid()).max(20, { error: '첨부는 20개까지입니다.' }).optional(),
   /** 저장과 함께 상신 */
   submit: z.boolean().default(false),
 });
@@ -396,6 +398,8 @@ export const ApprovalDocUpdateSchema = z.object({
   content: z.unknown().optional(),
   /** null 이면 다시 자동 지정 */
   line: ManualLineSchema.nullish(),
+  /** 보내면 첨부를 이 목록으로 바꾼다 */
+  attachmentIds: z.array(z.uuid()).max(20, { error: '첨부는 20개까지입니다.' }).optional(),
 });
 export type ApprovalDocUpdateInput = z.infer<typeof ApprovalDocUpdateSchema>;
 

@@ -23,6 +23,8 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { WonInput } from '@/components/won-input';
+import { AttachmentsField } from '@/app/(app)/accounting/journals/_components/attachments-field';
+import type { AttachedFile } from '@/app/(app)/accounting/journals/_components/types';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatWon } from '@/lib/format';
 import {
@@ -179,6 +181,7 @@ function Editor({
       Object.entries((c.values as Record<string, unknown>) ?? {}).map(([k, v]) => [k, str(v)]),
     ),
   );
+  const [files, setFiles] = useState<AttachedFile[]>(doc?.attachments ?? []);
   // 결재선 직접 정하기
   const [manual, setManual] = useState(!!doc?.manualLine);
   const [lineRows, setLineRows] = useState<LineRow[]>(
@@ -260,12 +263,24 @@ function Editor({
       if (!doc) {
         return apiFetch<ApprovalDoc>('/approval/docs', {
           method: 'POST',
-          json: { formId: form.id, title, content: content(), line: line(), submit },
+          json: {
+            formId: form.id,
+            title,
+            content: content(),
+            line: line(),
+            attachmentIds: files.map((f) => f.id),
+            submit,
+          },
         });
       }
       const saved = await apiFetch<ApprovalDoc>(`/approval/docs/${doc.id}`, {
         method: 'PATCH',
-        json: { title, content: content(), line: line() },
+        json: {
+          title,
+          content: content(),
+          line: line(),
+          attachmentIds: files.map((f) => f.id),
+        },
       });
       return submit
         ? apiFetch<ApprovalDoc>(`/approval/docs/${doc.id}/submit`, { method: 'POST' })
@@ -689,6 +704,14 @@ function Editor({
               })}
             </div>
           ) : null}
+          <div className="grid gap-1.5">
+            <span className="text-sm font-medium">첨부</span>
+            <AttachmentsField
+              files={files}
+              onAdd={(added) => setFiles((xs) => [...xs, ...added])}
+              onRemove={(f) => setFiles((xs) => xs.filter((x) => x.id !== f.id))}
+            />
+          </div>
         </CardContent>
       </Card>
 

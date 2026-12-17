@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import {
   accounts,
+  approvalAttachments,
   approvalDelegations,
   approvalDocs,
   approvalForms,
@@ -8,6 +9,7 @@ import {
   cardTransactions,
   cashReceipts,
   departments,
+  fileObjects,
   items,
   partners,
   receipts,
@@ -248,6 +250,7 @@ export class ApprovalDocsService {
           manualLine: input.line ?? null,
         })
         .returning();
+      if (input.attachmentIds?.length) await this.attachIn(tx, doc!.id, input.attachmentIds);
       await this.audit.record(
         { action: 'approval.doc.create', entity: 'approval_doc', entityId: doc!.id, after: doc },
         tx,
@@ -294,9 +297,32 @@ export class ApprovalDocsService {
         if (input.line) await this.assertManualLine(tx, input.line, userId);
         patch.manualLine = input.line ?? null;
       }
-      await tx.update(approvalDocs).set(patch).where(eq(approvalDocs.id, id));
+      if (Object.keys(patch).length) {
+        await tx.update(approvalDocs).set(patch).where(eq(approvalDocs.id, id));
+      }
+      if (input.attachmentIds) {
+        await tx.delete(approvalAttachments).where(eq(approvalAttachments.docId, id));
+        await this.attachIn(tx, id, input.attachmentIds);
+      }
     });
     return this.get(id);
+  }
+
+  /** 첨부(같은 회사 파일만, 트리거가 막는다) */
+  async attachIn(tx: Transaction, docId: string, fileIds: string[]) {
+    const { companyId } = requireCompanyContext();
+    const ids = [...new Set(fileIds)];
+    if (!ids.length) return;
+    try {
+      await tx.transaction((sp) =>
+        sp
+          .insert(approvalAttachments)
+          .values(ids.map((fileId) => ({ companyId, docId, fileId })))
+          .onConflictDoNothing(),
+      );
+    } catch {
+      throw new AppException('FILE_NOT_FOUND', '첨부 파일을 찾을 수 없습니다.');
+    }
   }
 
   async remove(id: string) {
@@ -662,6 +688,15 @@ export class ApprovalDocsService {
           manualLine: doc.manualLine,
         })
         .returning({ id: approvalDocs.id });
+      const files = await tx
+        .select({ fileId: approvalAttachments.fileId })
+        .from(approvalAttachments)
+        .where(eq(approvalAttachments.docId, id));
+      await this.attachIn(
+        tx,
+        copy!.id,
+        files.map((f) => f.fileId),
+      );
       return copy!.id;
     });
     return this.get(newId);
@@ -725,6 +760,17 @@ export class ApprovalDocsService {
           title: null,
           department: null,
         };
+      const files = await tx
+        .select({
+          id: fileObjects.id,
+          filename: fileObjects.filename,
+          mimeType: fileObjects.mimeType,
+          sizeBytes: fileObjects.sizeBytes,
+        })
+        .from(approvalAttachments)
+        .innerJoin(fileObjects, eq(fileObjects.id, approvalAttachments.fileId))
+        .where(eq(approvalAttachments.docId, id))
+        .orderBy(asc(approvalAttachments.createdAt));
       const myStep =
         d.status === 'in_progress' ? await this.myPendingStepIn(tx, steps, ctx.userId) : null;
       const editable = d.status === 'draft' || d.status === 'withdrawn';
@@ -771,6 +817,7 @@ export class ApprovalDocsService {
           comment: s.comment,
           read: !!s.readAt,
         })),
+        attachments: files,
         result: {
           entryId: d.resultEntryId,
           tradeDocId: d.resultTradeDocId,

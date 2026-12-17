@@ -125,6 +125,7 @@ export interface ApprovalDoc {
     comment: string | null;
     read: boolean;
   }[];
+  attachments: { id: string; filename: string; mimeType: string; sizeBytes: number }[];
   result: {
     entryId: string | null;
     tradeDocId: string | null;

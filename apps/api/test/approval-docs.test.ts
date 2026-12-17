@@ -342,6 +342,53 @@ describe('상신·승인·반려·회수·대결, 결재함·알림(P5-06·07)',
     expect((await act(lead, next.id, 'approve').expect(409)).body.code).toBe('NOT_YOUR_TURN');
   });
 
+  it('첨부: 올린 파일을 붙이고, 다시 기안하면 따라가며, 다른 회사 파일은 못 붙인다', async () => {
+    const PNG = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const upload = async (agent: Agent, name: string) =>
+      (await agent.post('/api/files').attach('file', PNG, name).expect(201)).body.id as string;
+    const receipt = await upload(staff, '영수증.png');
+    const doc = (
+      await staff
+        .post('/api/approval/docs')
+        .send({
+          formId: form('expense'),
+          title: '회의비',
+          content: { lines: [{ date: today, description: '거래처 미팅', amount: 45_000 }] },
+          attachmentIds: [receipt],
+          submit: true,
+        })
+        .expect(201)
+    ).body as Doc & { attachments: { id: string; filename: string }[] };
+    expect(doc.attachments).toMatchObject([{ id: receipt, filename: '영수증.png' }]);
+    // 결재자도 첨부를 본다
+    const seen = (await lead.get(`/api/approval/docs/${doc.id}`).expect(200)).body as typeof doc;
+    expect(seen.attachments.map((a) => a.filename)).toEqual(['영수증.png']);
+    await act(lead, doc.id, 'reject', { comment: '금액 확인' }).expect(200);
+    const copy = (await act(staff, doc.id, 'redraft').expect(201)).body as typeof doc;
+    expect(copy.attachments.map((a) => a.id)).toEqual([receipt]);
+    // 첨부 바꾸기·다른 회사 파일
+    const second = await upload(staff, '추가.png');
+    const changed = (
+      await staff
+        .patch(`/api/approval/docs/${copy.id}`)
+        .send({ attachmentIds: [second] })
+        .expect(200)
+    ).body as typeof doc;
+    expect(changed.attachments.map((a) => a.filename)).toEqual(['추가.png']);
+    const foreign = await upload(other, '남의파일.png');
+    expect(
+      (
+        await staff
+          .patch(`/api/approval/docs/${copy.id}`)
+          .send({ attachmentIds: [foreign] })
+          .expect(400)
+      ).body.code,
+    ).toBe('FILE_NOT_FOUND');
+  });
+
   it('내용 검사·결재할 사람 없음·알림 목록', async () => {
     const bad = await staff
       .post('/api/approval/docs')
