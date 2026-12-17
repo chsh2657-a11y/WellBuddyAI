@@ -1,4 +1,5 @@
 export * from './accounting-master.js';
+export * from './approval.js';
 export * from './assets.js';
 export * from './auth.js';
 export * from './budgets.js';

@@ -3124,6 +3124,134 @@ export interface paths {
     patch: operations['HrController_updateDepartment'];
     trace?: never;
   };
+  '/api/approval/forms': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalSettingsController_forms'];
+    put?: never;
+    post: operations['ApprovalSettingsController_createForm'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/forms/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['ApprovalSettingsController_updateForm'];
+    trace?: never;
+  };
+  '/api/approval/line-templates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalSettingsController_templates'];
+    put?: never;
+    post: operations['ApprovalSettingsController_createTemplate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/line-templates/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['ApprovalSettingsController_removeTemplate'];
+    options?: never;
+    head?: never;
+    patch: operations['ApprovalSettingsController_updateTemplate'];
+    trace?: never;
+  };
+  '/api/approval/rules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalSettingsController_rules'];
+    put?: never;
+    post: operations['ApprovalSettingsController_createRule'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/rules/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['ApprovalSettingsController_removeRule'];
+    options?: never;
+    head?: never;
+    patch: operations['ApprovalSettingsController_updateRule'];
+    trace?: never;
+  };
+  '/api/approval/line-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalSettingsController_preview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/approval/approvers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ApprovalSettingsController_approvers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4081,6 +4209,8 @@ export interface operations {
               'settings.integrations': 'none' | 'read' | 'write';
               /** @enum {string} */
               'settings.audit': 'none' | 'read' | 'write';
+              /** @enum {string} */
+              'approval.settings': 'none' | 'read' | 'write';
             };
           }[];
         };
@@ -4139,6 +4269,8 @@ export interface operations {
             'settings.integrations'?: 'none' | 'read' | 'write';
             /** @enum {string} */
             'settings.audit'?: 'none' | 'read' | 'write';
+            /** @enum {string} */
+            'approval.settings'?: 'none' | 'read' | 'write';
           };
         };
       };
@@ -4188,6 +4320,8 @@ export interface operations {
               'settings.integrations': 'none' | 'read' | 'write';
               /** @enum {string} */
               'settings.audit': 'none' | 'read' | 'write';
+              /** @enum {string} */
+              'approval.settings': 'none' | 'read' | 'write';
             };
           };
         };
@@ -19642,6 +19776,704 @@ export interface operations {
         };
       };
       /** @description 권한 필요: hr (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_forms: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 결재 양식(기본 양식 5종 포함) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+            kindLabel: string;
+            builtin: boolean;
+            name: string;
+            description: string | null;
+            fields: {
+              key: string;
+              label: string;
+              /** @enum {string} */
+              type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+              required: boolean;
+              options?: string[];
+              isAmount: boolean;
+            }[];
+            defaultTemplate: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            isActive: boolean;
+            sortOrder: number;
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_createForm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          name: string;
+          description?: string | null;
+          fields: {
+            key?: string | null;
+            label: string;
+            /** @enum {string} */
+            type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+            /** @default false */
+            required?: boolean;
+            options?: string[];
+            /** @default false */
+            isAmount?: boolean;
+          }[];
+          /** Format: uuid */
+          defaultTemplateId?: string | null;
+          /** @default true */
+          isActive?: boolean;
+          /** @default 100 */
+          sortOrder?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description 사용자 정의 양식 추가 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+            kindLabel: string;
+            builtin: boolean;
+            name: string;
+            description: string | null;
+            fields: {
+              key: string;
+              label: string;
+              /** @enum {string} */
+              type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+              required: boolean;
+              options?: string[];
+              isAmount: boolean;
+            }[];
+            defaultTemplate: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            isActive: boolean;
+            sortOrder: number;
+          };
+        };
+      };
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_updateForm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          name?: string;
+          description?: string | null;
+          fields?: {
+            key?: string | null;
+            label: string;
+            /** @enum {string} */
+            type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+            /** @default false */
+            required?: boolean;
+            options?: string[];
+            /** @default false */
+            isAmount?: boolean;
+          }[];
+          /** Format: uuid */
+          defaultTemplateId?: string | null;
+          isActive?: boolean;
+          sortOrder?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description 양식 수정(기본 양식은 항목을 바꾸지 않는다) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'expense' | 'proposal' | 'leave' | 'purchase_request' | 'overtime' | 'custom';
+            kindLabel: string;
+            builtin: boolean;
+            name: string;
+            description: string | null;
+            fields: {
+              key: string;
+              label: string;
+              /** @enum {string} */
+              type: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'select';
+              required: boolean;
+              options?: string[];
+              isAmount: boolean;
+            }[];
+            defaultTemplate: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            isActive: boolean;
+            sortOrder: number;
+          };
+        };
+      };
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_templates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 결재선 템플릿 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isActive: boolean;
+            steps: {
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              assignee: 'dept_head' | 'parent_dept_head' | 'owner' | 'user';
+              assigneeLabel: string;
+              user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+            }[];
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_createTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          name: string;
+          steps: {
+            stage: number;
+            /** @enum {string} */
+            kind: 'approve' | 'agree' | 'cc';
+            /** @enum {string} */
+            assignee: 'dept_head' | 'parent_dept_head' | 'owner' | 'user';
+            /** Format: uuid */
+            userId?: string | null;
+          }[];
+          /** @default true */
+          isActive?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 결재선 템플릿 추가 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isActive: boolean;
+            steps: {
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              assignee: 'dept_head' | 'parent_dept_head' | 'owner' | 'user';
+              assigneeLabel: string;
+              user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_removeTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_updateTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          name?: string;
+          steps?: {
+            stage: number;
+            /** @enum {string} */
+            kind: 'approve' | 'agree' | 'cc';
+            /** @enum {string} */
+            assignee: 'dept_head' | 'parent_dept_head' | 'owner' | 'user';
+            /** Format: uuid */
+            userId?: string | null;
+          }[];
+          isActive?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description 결재선 템플릿 수정 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isActive: boolean;
+            steps: {
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              assignee: 'dept_head' | 'parent_dept_head' | 'owner' | 'user';
+              assigneeLabel: string;
+              user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              } | null;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_rules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 전결 규정(우선순위 순) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            minAmount: number | null;
+            maxAmount: number | null;
+            template: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            priority: number;
+            isActive: boolean;
+            memo: string | null;
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_createRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          formId?: string | null;
+          minAmount?: number | null;
+          maxAmount?: number | null;
+          /** Format: uuid */
+          templateId: string;
+          /** @default 100 */
+          priority?: number;
+          /** @default true */
+          isActive?: boolean;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 전결 규정 추가 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            minAmount: number | null;
+            maxAmount: number | null;
+            template: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            priority: number;
+            isActive: boolean;
+            memo: string | null;
+          };
+        };
+      };
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_removeRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_updateRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: uuid */
+          formId?: string | null;
+          minAmount?: number | null;
+          maxAmount?: number | null;
+          /** Format: uuid */
+          templateId?: string;
+          priority?: number;
+          isActive?: boolean;
+          memo?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description 전결 규정 수정 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            form: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            minAmount: number | null;
+            maxAmount: number | null;
+            template: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            };
+            priority: number;
+            isActive: boolean;
+            memo: string | null;
+          };
+        };
+      };
+      /** @description 권한 필요: approval.settings (write) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_preview: {
+    parameters: {
+      query: {
+        formId: string;
+        amount?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 내가 이 양식·금액으로 기안하면 잡힐 결재선(전결 규정 → 양식 기본 → 부서장) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            rule: {
+              /** Format: uuid */
+              id: string;
+              memo: string | null;
+            } | null;
+            template: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            } | null;
+            steps: {
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              /** @enum {string} */
+              assignee: 'dept_head' | 'parent_dept_head' | 'owner' | 'user';
+              assigneeLabel: string;
+              user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                position: string | null;
+                title: string | null;
+                department: string | null;
+              };
+            }[];
+            skipped: {
+              stage: number;
+              /** @enum {string} */
+              kind: 'approve' | 'agree' | 'cc';
+              kindLabel: string;
+              assigneeLabel: string;
+              reason: string;
+            }[];
+          };
+        };
+      };
+      /** @description 권한 필요: approval (read) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApprovalSettingsController_approvers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 결재선에 넣을 수 있는 사람 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            position: string | null;
+            title: string | null;
+            department: string | null;
+          }[];
+        };
+      };
+      /** @description 권한 필요: approval (read) */
       403: {
         headers: {
           [name: string]: unknown;

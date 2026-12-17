@@ -34,6 +34,7 @@ export const MODULE_PATHS: Partial<Record<ModuleKey, string>> = {
   evidence: '/evidence',
   sales: '/sales',
   production: '/production',
+  approval: '/approval',
   hr: '/hr',
   settings: '/settings',
 };

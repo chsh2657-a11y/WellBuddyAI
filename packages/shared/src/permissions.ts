@@ -22,6 +22,7 @@ export const PERMISSIONS = [
   { key: 'settings.menus', label: '메뉴 사용 여부', group: '설정' },
   { key: 'settings.integrations', label: '연동관리', group: '설정' },
   { key: 'settings.audit', label: '감사로그', group: '설정' },
+  { key: 'approval.settings', label: '전자결재 설정(양식·결재선·전결)', group: '설정' },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]['key'];
